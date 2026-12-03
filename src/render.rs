@@ -10,6 +10,13 @@ use crate::stats::Wrap;
 const TEMPLATE: &str = include_str!("../web/template.html");
 const PLACEHOLDER: &str = "/*__WRAP__*/null";
 
+/// Fonts shipped with the site (SIL Open Font License), written to `fonts/`.
+const FONTS: [(&str, &[u8]); 3] = [
+    ("bricolage.woff2", include_bytes!("../web/fonts/bricolage.woff2")),
+    ("plexmono-400.woff2", include_bytes!("../web/fonts/plexmono-400.woff2")),
+    ("plexmono-500.woff2", include_bytes!("../web/fonts/plexmono-500.woff2")),
+];
+
 pub fn write_all(wrap: &Wrap, out_dir: &Path) -> Result<()> {
     fs::create_dir_all(out_dir).with_context(|| format!("cannot create {}", out_dir.display()))?;
 
@@ -23,6 +30,12 @@ pub fn write_all(wrap: &Wrap, out_dir: &Path) -> Result<()> {
     fs::write(out_dir.join("index.html"), html)?;
 
     fs::write(out_dir.join("share.svg"), share_card(wrap))?;
+
+    let font_dir = out_dir.join("fonts");
+    fs::create_dir_all(&font_dir)?;
+    for (name, bytes) in FONTS {
+        fs::write(font_dir.join(name), bytes)?;
+    }
     Ok(())
 }
 
@@ -30,10 +43,10 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// A 1080 x 1350 summary card, sized for social posts.
+/// A 1080 x 1350 summary card, sized for social posts. Matches the story page:
+/// flat spot colours, with the big number printed slightly off register.
 pub fn share_card(w: &Wrap) -> String {
     let top_lang = w.languages.first().map(|l| l.name.as_str()).unwrap_or("None yet");
-    let streak = format!("{} days", w.longest_streak.days);
     let busiest = w
         .busiest_month
         .as_ref()
@@ -43,43 +56,45 @@ pub fn share_card(w: &Wrap) -> String {
     let rows = [
         ("Commits", w.totals.commits.to_string()),
         ("Pull requests", w.totals.pull_requests.to_string()),
-        ("Longest streak", streak),
+        ("Longest streak", format!("{} days", w.longest_streak.days)),
         ("Top language", top_lang.to_string()),
         ("Busiest month", busiest),
     ];
 
     let mut row_svg = String::new();
     for (i, (label, value)) in rows.iter().enumerate() {
-        let y = 760 + i as i32 * 96;
+        let y = 905 + i as i32 * 74;
+        let rule = if i + 1 < rows.len() {
+            format!(r##"<line x1="110" y1="{ly}" x2="970" y2="{ly}" stroke="#16130f" stroke-width="2" stroke-dasharray="8 8"/>"##, ly = y + 24)
+        } else {
+            String::new()
+        };
         row_svg.push_str(&format!(
-            r##"<text x="90" y="{y}" class="label">{}</text><text x="990" y="{y}" class="value" text-anchor="end">{}</text><line x1="90" y1="{ly}" x2="990" y2="{ly}" stroke="#ffffff" stroke-opacity="0.12"/>"##,
-            esc(label),
+            r##"<text x="110" y="{y}" class="mono" font-size="28">{}</text><text x="970" y="{y}" class="head" font-size="40" text-anchor="end">{}</text>{rule}"##,
+            esc(&label.to_uppercase()),
             esc(value),
-            ly = y + 28,
         ));
     }
 
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
-<defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="0.55" stop-color="#1b1140"/><stop offset="1" stop-color="#0b3b2e"/></linearGradient>
-<linearGradient id="big" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7ee787"/><stop offset="1" stop-color="#58a6ff"/></linearGradient>
 <style>
-text {{ font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }}
-.label {{ font-size: 38px; fill: #9da7b3; }}
-.value {{ font-size: 44px; font-weight: 700; }}
+.head {{ font-family: 'Bricolage Grotesque', 'Arial Black', 'Helvetica Neue', Arial, sans-serif; font-weight: 800; fill: #16130f; }}
+.mono {{ font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 500; fill: #16130f; letter-spacing: 2px; }}
 </style>
-</defs>
-<rect width="1080" height="1350" fill="url(#bg)"/>
-<g fill="#f0f6fc">
-<text x="90" y="150" font-size="40" fill="#9da7b3">@{login}</text>
-<text x="90" y="230" font-size="64" font-weight="700">My {year} on GitHub</text>
-<text x="90" y="520" font-size="210" font-weight="800" fill="url(#big)">{total}</text>
-<text x="90" y="590" font-size="44" fill="#9da7b3">contributions this year</text>
-<text x="90" y="680" font-size="52" font-weight="700">{persona}</text>
+<rect width="1080" height="1350" fill="#ff48b0"/>
+<circle cx="930" cy="170" r="330" fill="#0078bf"/>
+<circle cx="70" cy="1330" r="250" fill="#ffe800"/>
+<text x="80" y="130" class="mono" font-size="34">@{login}</text>
+<text x="80" y="220" class="head" font-size="76">My {year} on GitHub</text>
+<text x="92" y="590" class="head" font-size="330" style="fill:#ffe800" textLength="640" lengthAdjust="spacingAndGlyphs">{total}</text>
+<text x="80" y="580" class="head" font-size="330" textLength="640" lengthAdjust="spacingAndGlyphs">{total}</text>
+<text x="80" y="672" class="head" font-size="64">contributions</text>
+<text x="80" y="766" class="mono" font-size="28">YOU ARE</text>
+<text x="80" y="830" class="head" font-size="70">{persona}</text>
+<rect x="80" y="855" width="920" height="400" fill="#f2f3ef"/>
 {rows}
-<text x="90" y="1290" font-size="30" fill="#6e7681">GitHub Wrapped</text>
-</g>
+<text x="1000" y="1310" class="mono" font-size="26" text-anchor="end">GITHUB WRAPPED</text>
 </svg>
 "##,
         login = esc(&w.login),

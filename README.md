@@ -66,6 +66,17 @@ GitHub GraphQL  ->  github.rs  ->  RawData  ->  stats.rs  ->  Wrap  ->  render.r
 - `web/template.html`: the story page (plain HTML, CSS and a little JavaScript)
 - `src/demo.rs`: fixed made-up data for design work and tests
 
+## Design
+
+Riso print look: flat spot colours (pink, cobalt, yellow, green, orange, ink),
+overprinted shapes, a little paper grain and one dot-based visual language
+throughout. Every chart is custom: an area-proportional treemap, a wall calendar
+of dots, a bead chain for the streak, a 24-hour radial clock, overlapping bubbles
+for weekdays and a word poster. Motion respects `prefers-reduced-motion`.
+
+Fonts are bundled so the site looks the same everywhere and works offline:
+Bricolage Grotesque and IBM Plex Mono, both under the SIL Open Font License 1.1.
+
 ## Known limits
 
 - Commit times come from the 15 busiest repositories, default branch only.
