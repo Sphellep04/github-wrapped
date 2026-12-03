@@ -24,6 +24,8 @@ Private repository names are hidden by default. Use `--show-private` to show the
 
 ## Getting started (your checklist)
 
+This is the path for building your own wrap. Everything about sharing it with other people is in "Later" at the end of this section, and you can ignore it for now.
+
 ### 1. Once only: install the tools
 
 - Rust (https://rustup.rs). Check with `rustc --version`.
@@ -78,16 +80,16 @@ Useful extras:
 
 Never commit your token. `raw.json`, `dist/` and `.env` are ignored by git. Delete the token on GitHub when you are done.
 
-### 4. Put it online (optional)
+### 4. Keep it private, or put it online (optional)
 
-`dist` is a plain static site, so any static host works.
+For now you can simply open `dist/index.html` on your own computer and nothing leaves it. If you want a link, `dist` is a plain static site, so any static host works.
 
 - **Vercel:** `npx vercel dist --prod`, or drag the `dist` folder into the Vercel dashboard.
 - **GitHub Pages:** copy the contents of `dist` into a repository (or a `docs` folder), then turn on Pages in the repository settings.
 
 Anyone with the link can open it. Before sharing, check the busiest-commit receipt and the word poster, because they quote your commit messages. Private repository names and commit messages are masked unless you used `--show-private`.
 
-### 5. Sharing it with other people
+### Later: sharing it with other people (not needed for now)
 
 There are two ways, and the second is the one to use for more than a couple of friends.
 
