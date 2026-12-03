@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Wrapped</title>
+<meta name="description" content="Your GitHub year as a scrolling story. Sign in with GitHub and get yours.">
+<style>
+  @font-face { font-family: "Bricolage"; src: url(/fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+  @font-face { font-family: "Plex Mono"; src: url(/fonts/plexmono-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+  :root { --pink: #ff48b0; --blue: #0078bf; --yellow: #ffe800; --orange: #ff6c2f; --ink: #14110f; --paper: #f2f3ef; }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Bricolage", system-ui, sans-serif; overflow-x: hidden; }
+  .wrap { min-height: 100vh; max-width: 1180px; margin: 0 auto; padding: 32px 24px 48px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; position: relative; }
+  .tag { font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h1 { font-weight: 800; font-stretch: 75%; font-size: clamp(64px, 12vw, 164px); line-height: 0.84; letter-spacing: -0.02em; margin: 16px 0 24px; }
+  h1 span { display: block; }
+  h1 .y { color: var(--ink); background: var(--yellow); display: inline-block; padding: 0 0.08em; margin-left: -0.04em; transform: rotate(-1.5deg); }
+  p.lead { font-size: 20px; max-width: 30rem; margin: 0 0 28px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .btn { display: inline-block; padding: 14px 22px; border: 3px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font: 700 16px/1 "Bricolage", sans-serif; text-decoration: none; box-shadow: 5px 5px 0 var(--pink); transition: transform 0.15s, box-shadow 0.15s; }
+  .btn:hover, .btn:focus-visible { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--pink); outline: none; }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--pink); }
+  .btn.alt { background: var(--paper); color: var(--ink); box-shadow: 5px 5px 0 var(--blue); }
+  .btn.alt:hover, .btn.alt:focus-visible { box-shadow: 8px 8px 0 var(--blue); }
+  .btn.alt:active { box-shadow: 2px 2px 0 var(--blue); }
+  .btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; box-shadow: none; }
+  .fine { max-width: 34rem; font-size: 16px; border-top: 3px solid var(--ink); padding-top: 14px; margin-top: 8px; }
+  .fine b { font-weight: 800; }
+  .art { position: relative; aspect-ratio: 1; width: 100%; max-width: 520px; justify-self: center; }
+  .art i { position: absolute; border-radius: 50%; mix-blend-mode: multiply; }
+  .art .a { width: 62%; height: 62%; left: 2%; top: 8%; background: var(--blue); animation: drift 9s ease-in-out infinite alternate; }
+  .art .b { width: 62%; height: 62%; right: 0; top: 22%; background: var(--pink); animation: drift 11s ease-in-out infinite alternate-reverse; }
+  .art .c { width: 36%; height: 36%; left: 32%; bottom: 0; background: var(--yellow); animation: drift 7s ease-in-out infinite alternate; }
+  .grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4%; padding: 14% 10%; align-content: center; }
+  .grid u { aspect-ratio: 1; border-radius: 22%; background: var(--ink); opacity: 0; animation: pop 0.5s ease forwards; }
+  @keyframes pop { to { opacity: 1; } }
+  @keyframes drift { to { transform: translate(5%, -4%); } }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; padding-top: 24px; } .art { max-width: 340px; } }
+  @media (prefers-reduced-motion: reduce) { .art i { animation: none; } .grid u { animation-duration: 0.01s; animation-delay: 0s !important; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section>
+    <div class="tag">Your year on GitHub</div>
+    <h1><span>GitHub</span><span class="y">Wrapped</span></h1>
+    <p class="lead">Your commits, streaks, busiest hours and favourite languages, told as a story you scroll through. Sign in with GitHub and yours is ready in a few seconds.</p>
+    <div class="row">
+      <a class="btn" id="signin" href="/login">Sign in with GitHub</a>
+      <a class="btn alt" href="/demo/">See a demo</a>
+    </div>
+    <p><a id="private" href="/login?private=1" style="color:inherit;font-weight:700">Include my private repositories</a></p>
+    <p class="fine"><b>What is kept.</b> Your GitHub token is used once to read your activity and is then thrown away. Your activity (counts, dates and commit messages) is cached for a few hours so repeat visits stay inside GitHub's limits. Private repository names and commit messages are always hidden from the page. Your wrap lives at a public link, so anyone you share it with can open it.</p>
+  </section>
+  <div class="art" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><div class="grid" id="g"></div></div>
+</main>
+<script>
+  try { document.cookie = "gw_tz=" + Math.round(-new Date().getTimezoneOffset() / 60) + "; Path=/; Max-Age=31536000; SameSite=Lax"; } catch (e) {}
+  if ("__SIGNIN__" !== "1") {
+    for (const id of ["signin", "private"]) { const a = document.getElementById(id); a.setAttribute("aria-disabled", "true"); a.removeAttribute("href"); }
+    document.querySelector(".fine").insertAdjacentHTML("afterbegin", "<b>Sign-in is not set up on this copy.</b> The demo still works. ");
+  }
+  const g = document.getElementById("g");
+  for (let i = 0; i < 84; i++) {
+    const u = document.createElement("u");
+    const col = i % 12;
+    u.style.animationDelay = (col * 70 + Math.floor(i / 12) * 25) + "ms";
+    u.style.opacity = 0;
+    u.style.background = ["#14110f", "#14110f", "#ffe800", "#ff48b0", "#0078bf"][(i * 7 + col) % 5];
+    g.appendChild(u);
+  }
+</script>
+</body>
+</html>

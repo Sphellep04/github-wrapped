@@ -33,7 +33,14 @@ const HEADLINES: &[&str] = &[
 ];
 
 pub fn demo(login: &str, year: i32) -> RawData {
-    let mut rng = Lcg(2026);
+    let mut this_year = build(login, year, 2026, 100, true);
+    // A quieter year before, so the comparison slide has something to say.
+    this_year.previous = Some(Box::new(build(login, year - 1, 2025, 72, false)));
+    this_year
+}
+
+fn build(login: &str, year: i32, seed: u64, activity: u64, with_commits: bool) -> RawData {
+    let mut rng = Lcg(seed);
     let start = NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
     let end = NaiveDate::from_ymd_opt(year, 12, 31).unwrap();
 
@@ -44,7 +51,7 @@ pub fn demo(login: &str, year: i32) -> RawData {
         // Quiet patches in May and August, a hot streak in October.
         let quiet = matches!(d.month(), 5 | 8);
         let hot = d.month() == 10 && d.day() >= 5 && d.day() <= 28;
-        let chance = if hot { 100 } else if quiet { 15 } else if weekend { 35 } else { 70 };
+        let chance = (if hot { 100 } else if quiet { 15 } else if weekend { 35 } else { 70 }) * activity / 100;
         let count = if rng.below(100) < chance {
             let base = 1 + rng.below(6) as u32;
             if hot { base + 3 } else { base }
@@ -65,7 +72,8 @@ pub fn demo(login: &str, year: i32) -> RawData {
     ];
 
     let mut commits = Vec::new();
-    for _ in 0..320 {
+    let samples = if with_commits { 320 } else { 0 };
+    for _ in 0..samples {
         let day = calendar[rng.below(calendar.len() as u64) as usize].date;
         // Skew towards evenings and late nights.
         let hour = match rng.below(10) {
@@ -102,6 +110,7 @@ pub fn demo(login: &str, year: i32) -> RawData {
         calendar,
         repos,
         commits,
+        previous: None,
     }
 }
 

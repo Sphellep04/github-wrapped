@@ -1,7 +1,9 @@
 mod demo;
 mod github;
 mod model;
+mod png;
 mod render;
+mod server;
 mod stats;
 
 use std::fs;
@@ -9,7 +11,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use chrono::{Datelike, Utc};
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
 use crate::model::RawData;
 
@@ -17,6 +19,9 @@ use crate::model::RawData;
 #[derive(Parser, Debug)]
 #[command(version, about)]
 struct Args {
+    #[command(subcommand)]
+    command: Option<Cmd>,
+
     /// GitHub username to build the wrap for.
     #[arg(short, long, default_value = "Sphellep04")]
     user: String,
@@ -41,6 +46,10 @@ struct Args {
     #[arg(long)]
     show_private: bool,
 
+    /// Skip the comparison with the year before (saves a few API calls).
+    #[arg(long)]
+    no_compare: bool,
+
     /// Use made-up data instead of calling GitHub. Handy for trying the design.
     #[arg(long)]
     demo: bool,
@@ -54,8 +63,19 @@ struct Args {
     from_raw: Option<PathBuf>,
 }
 
+#[derive(Subcommand, Debug)]
+enum Cmd {
+    /// Run the web service where anyone can sign in with GitHub.
+    /// Configure with GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, BASE_URL, PORT,
+    /// CACHE_DIR and CACHE_TTL_HOURS.
+    Serve,
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
+    if let Some(Cmd::Serve) = args.command {
+        return server::run(server::Config::from_env());
+    }
     let year = args.year.unwrap_or_else(|| Utc::now().year());
 
     let raw: RawData = if args.demo {
@@ -67,7 +87,7 @@ fn main() -> Result<()> {
         let Some(token) = args.token.as_deref() else {
             bail!("no token given. Set GITHUB_WRAPPED_TOKEN or pass --token (or try --demo)");
         };
-        github::fetch(&args.user, year, token)?
+        github::fetch(&args.user, year, token, !args.no_compare)?
     };
 
     if let Some(path) = &args.save_raw {
@@ -77,7 +97,11 @@ fn main() -> Result<()> {
 
     let wrap = stats::compute(
         &raw,
-        &stats::Options { utc_offset_hours: args.utc_offset, show_private: args.show_private },
+        &stats::Options {
+            utc_offset_hours: args.utc_offset,
+            show_private: args.show_private,
+            today: Utc::now().date_naive(),
+        },
     );
     render::write_all(&wrap, &args.out)?;
 

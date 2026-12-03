@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub Wrapped</title>
+<!--__META__-->
 <style>
   @font-face { font-family: "Bricolage"; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
   @font-face { font-family: "Plex Mono"; src: url(fonts/plexmono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
@@ -81,6 +82,7 @@
     line-height: 0.9; letter-spacing: -0.015em;
   }
   .h.sm { font-size: clamp(40px, 8vw, 104px); }
+  .h.md { font-size: clamp(44px, 6.4vw, 88px); }
   .num {
     font-weight: 800; font-stretch: 75%;
     font-size: clamp(120px, 32vw, 360px);
@@ -170,6 +172,30 @@
   }
   .chain i:last-child { background: var(--pink); }
   .in .chain i { transform: scale(1); }
+
+  /* Contribution graph that fills up */
+  .tick { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 20px; }
+  .tickn { font-weight: 800; font-stretch: 75%; font-size: clamp(84px, 16vw, 190px); line-height: 0.82; letter-spacing: -0.02em; padding-top: 0.05em; }
+  .tickd { font-family: "Plex Mono", ui-monospace, monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding-bottom: 0.5em; min-width: 11em; }
+  .graph { width: 100%; height: auto; display: block; overflow: visible; }
+  .graph + .graph { margin-top: 12px; }
+  .graph text { font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; fill: var(--paper); opacity: 0.85; }
+  .cb { fill: rgba(242, 243, 239, 0.13); }
+  .cf { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); transition: transform 0.7s var(--ease-out) var(--d, 0ms); }
+  .in .cf { transform: scaleY(var(--f, 1)); }
+  .graph .pk { fill: none; stroke: var(--paper); stroke-width: 1.6; opacity: 0; transition: opacity 0.4s ease calc(var(--d, 0ms) + 700ms); }
+  .in .graph .pk { opacity: 1; }
+  .glegend { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; }
+  .glegend i { width: 18px; height: 18px; border-radius: 4px; display: inline-block; position: relative; overflow: hidden; background: rgba(242, 243, 239, 0.13); }
+  .glegend i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--f); background: var(--c); }
+
+  /* Year on year */
+  .cmp { display: grid; grid-template-columns: 1fr auto auto; gap: 10px 18px; margin-top: 28px; max-width: 560px; align-items: baseline; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .cmp b { font-family: "Bricolage", sans-serif; font-weight: 800; font-stretch: 80%; font-size: clamp(24px, 4vw, 34px); text-transform: none; letter-spacing: 0; text-align: right; }
+  .cmp .d { text-align: right; min-width: 3.4em; }
+  .venn { width: min(100%, 520px); height: auto; justify-self: center; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; }
+  .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; }
 
   /* Peaks */
   .sticker {
@@ -332,7 +358,7 @@ window.WRAP = /*__WRAP__*/null;
   document.title = `${W.login}: ${W.year} on GitHub`;
 
   const slides = [];
-  const add = (theme, decor, html) => slides.push({ theme, decor, html });
+  const add = (theme, decor, html, opts) => slides.push({ theme, decor, html, ticker: !!(opts && opts.ticker) });
 
   // 1. Intro
   add("pink", `
@@ -358,6 +384,39 @@ window.WRAP = /*__WRAP__*/null;
     ${bigNum(W.total_contributions, "var(--blue)", "var(--pink)")}
     ${lines(["contributions"], "sm")}
     ${note(`You showed up on <b>${plural(W.active_days, "different day")}</b>.`, 3)}`);
+
+  // 2b. Against last year
+  if (W.compare) {
+    const c = W.compare;
+    const up = c.delta > 0, same = c.delta === 0;
+    const size = c.percent === null ? fmt(Math.abs(c.delta)) : Math.abs(c.percent).toFixed(0) + "%";
+    const head = same ? ["Level with", c.year + "."] : [up ? "Up" : "Down", `${size} on ${c.year}.`];
+    const sign = (n) => (n > 0 ? "+" : n < 0 ? "-" : "") + fmt(Math.abs(n));
+    const max = Math.max(c.total, W.total_contributions, 1);
+    const rOf = (v) => 36 + Math.sqrt(v / max) * 134;
+    const rows = [
+      ["Contributions", W.total_contributions, c.delta],
+      ["Commits", W.totals.commits, c.commits_delta],
+      ["Active days", W.active_days, c.active_days_delta],
+      ["Longest streak", W.longest_streak.days, c.streak_delta],
+    ];
+    add("orange", "", `
+      <div class="two">
+        <div>
+          ${label(`${W.year} against ${c.year}`)}
+          ${lines(head, "md")}
+          <div class="cmp fade" style="--i:3">${rows.map((r) => `<span>${r[0]}</span><b>${fmt(r[1])}</b><span class="d">${sign(r[2])}</span>`).join("")}</div>
+          ${c.this_year_partial ? note(`${c.year} is a full year and ${W.year} is still in progress.`, 4) : ""}
+        </div>
+        <div>
+          <svg class="venn" viewBox="0 0 540 360" role="img" aria-label="${W.year} compared with ${c.year}">
+            <circle class="bub" cx="190" cy="180" r="${rOf(c.total).toFixed(1)}" style="fill:var(--blue);mix-blend-mode:multiply;--i:0"/>
+            <circle class="bub" cx="350" cy="180" r="${rOf(W.total_contributions).toFixed(1)}" style="fill:var(--pink);mix-blend-mode:multiply;--i:2"/>
+          </svg>
+          <div class="legend fade" style="--i:4"><span><i style="background:var(--blue)"></i>${c.year}: ${fmt(c.total)}</span><span><i style="background:var(--pink)"></i>${W.year}: ${fmt(W.total_contributions)}</span></div>
+        </div>
+      </div>`);
+  }
 
   // 3. Mix as an area-proportional treemap
   {
@@ -403,6 +462,59 @@ window.WRAP = /*__WRAP__*/null;
       ${lines(["Every dot", "is a day."], "sm")}
       <div class="wall fade" style="--i:2">${wall}</div>
       ${note("Bigger dot, busier day. The pink one is your busiest.", 4)}`);
+  }
+
+  // 4b. A contribution graph that fills up, one week at a time
+  let graphTL = null;
+  if (W.calendar.length) {
+    const small = window.innerWidth < 720;
+    const days = W.calendar;
+    const offset = new Date(days[0].date + "T00:00:00Z").getUTCDay(); // Sunday is 0, as on GitHub
+    const nz = days.map((d) => d.count).filter((c) => c > 0).sort((a, b) => a - b);
+    const q = (p) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(nz.length * p))] : 1);
+    const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75);
+    const level = (c) => (c === 0 ? 0 : c <= t1 ? 1 : c <= t2 ? 2 : c <= t3 ? 3 : 4);
+    const LV = [null, { c: "var(--blue)", f: 0.34 }, { c: "var(--green)", f: 0.6 }, { c: "var(--yellow)", f: 0.82 }, { c: "var(--pink)", f: 1 }];
+    const weeks = Math.ceil((days.length + offset) / 7);
+    const peak = days.reduce((a, d) => (d.count > a.count ? d : a), { count: -1 });
+    const cells = days.map((d, i) => ({ d, col: Math.floor((i + offset) / 7), row: (i + offset) % 7 }));
+    const weekSum = Array(weeks).fill(0), weekEnd = Array(weeks).fill(null);
+    cells.forEach((c) => { weekSum[c.col] += c.d.count; weekEnd[c.col] = c.d.date; });
+    let run = 0;
+    const cum = weekSum.map((v) => (run += v));
+    const months = cells.filter((c) => c.d.date.slice(8) === "01").map((c) => ({ col: c.col, name: W.month_names[Number(c.d.date.slice(5, 7)) - 1].slice(0, 3) }));
+    const STEP = 42, START = 350, P = 14, S = 11;
+
+    const strip = (c0, c1) => {
+      const L = small ? 0 : 34, top = 18, fs = small ? 13 : 11;
+      let out = "", lastX = -99;
+      months.filter((m) => m.col >= c0 && m.col < c1).forEach((m) => {
+        const x = L + (m.col - c0) * P;
+        if (x - lastX >= 3 * P) { out += `<text x="${x}" y="12" font-size="${fs}">${m.name}</text>`; lastX = x; }
+      });
+      if (!small) [["Mon", 1], ["Wed", 3], ["Fri", 5]].forEach(([n, r]) => { out += `<text x="0" y="${top + r * P + 9}" font-size="${fs}">${n}</text>`; });
+      cells.filter((c) => c.col >= c0 && c.col < c1).forEach((c) => {
+        const x = L + (c.col - c0) * P, y = top + c.row * P, lv = level(c.d.count);
+        const delay = START + c.col * STEP + c.row * 14;
+        const tip = `<title>${longDate(c.d.date)}: ${plural(c.d.count, "contribution")}</title>`;
+        const base = `<rect class="cb" x="${x}" y="${y}" width="${S}" height="${S}" rx="3"/>`;
+        if (!lv) { out += `<g>${base}${tip}</g>`; return; }
+        out += `<g clip-path="url(#cc)">${base}<rect class="cf" x="${x}" y="${y}" width="${S}" height="${S}" style="--f:${LV[lv].f};--d:${delay}ms;fill:${LV[lv].c}"/>${tip}</g>`;
+        if (c.d === peak) out += `<rect class="pk" x="${x - 1.6}" y="${y - 1.6}" width="${S + 3.2}" height="${S + 3.2}" rx="4.5" style="--d:${delay}ms"/>`;
+      });
+      return `<svg class="graph" viewBox="0 0 ${L + (c1 - c0) * P} ${top + 7 * P}" role="img" aria-label="Contribution graph for ${W.year}">${out}</svg>`;
+    };
+    const half = Math.ceil(weeks / 2);
+    const graph = small ? strip(0, half) + strip(half, weeks) : strip(0, weeks);
+
+    graphTL = { cum, dates: weekEnd.map((d) => longDate(d)), total: run, step: STEP, start: START };
+    add("ink", "", `
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="cc" clipPathUnits="objectBoundingBox"><path d="M.27 0H.73Q1 0 1 .27V.73Q1 1 .73 1H.27Q0 1 0 .73V.27Q0 0 .27 0Z"/></clipPath></defs></svg>
+      ${label("Your year, filled in")}
+      <div class="tick fade" style="--i:1"><div class="tickn" id="tkNum" style="color:var(--yellow)">0</div><div class="tickd" id="tkDate">1 January</div></div>
+      <div class="fade" style="--i:2">${graph}</div>
+      <div class="glegend fade" style="--i:3"><span>Less</span>${LV.slice(1).map((l) => `<i style="--c:${l.c};--f:${l.f * 100}%"></i>`).join("")}<span>More</span></div>
+      ${note("Taller fill and hotter colour mean a busier day. The ringed square is your busiest.", 4)}`, { ticker: true });
   }
 
   // 5. Streak as a chain of beads
@@ -570,13 +682,13 @@ window.WRAP = /*__WRAP__*/null;
     ${lines([fmt(W.total_contributions), "contributions", "in " + W.year + "."])}
     ${note(`See you in ${W.year + 1}.`, 4)}
     <div class="actions fade" style="--i:5">
-      <a class="btn" href="share.svg" download="github-wrapped-${W.year}.svg">Download share card</a>
+      <a class="btn" href="share.png" download="github-wrapped-${W.year}.png">Download share card</a>
       <button class="btn alt" id="replay" type="button">Watch again</button>
     </div>`);
 
   // Render
   const THEME_FG = { pink: "#16130f", yellow: "#16130f", paper: "#16130f", blue: "#f2f3ef", green: "#16130f", ink: "#f2f3ef", orange: "#16130f" };
-  story.innerHTML = slides.map((sl, i) => `<section class="slide t-${sl.theme}" data-i="${i}" data-fg="${THEME_FG[sl.theme]}" aria-label="Slide ${i + 1} of ${slides.length}"><div class="decor">${sl.decor}</div><div class="wrap">${sl.html}</div></section>`).join("");
+  story.innerHTML = slides.map((sl, i) => `<section class="slide t-${sl.theme}" data-i="${i}" data-fg="${THEME_FG[sl.theme]}"${sl.ticker ? ' data-ticker="1"' : ""} aria-label="Slide ${i + 1} of ${slides.length}"><div class="decor">${sl.decor}</div><div class="wrap">${sl.html}</div></section>`).join("");
 
   const prog = document.getElementById("prog");
   prog.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Go to slide ${i + 1}" data-go="${i}"></button>`).join("");
@@ -605,6 +717,23 @@ window.WRAP = /*__WRAP__*/null;
     });
   }
 
+  function runTicker(root) {
+    const tl = graphTL;
+    const num = root.querySelector("#tkNum"), date = root.querySelector("#tkDate");
+    if (!tl || !num || !date) return;
+    const last = tl.cum.length - 1;
+    const finish = () => { setCount(num, tl.total); date.textContent = tl.dates[last]; };
+    if (reduce) { finish(); return; }
+    const t0 = performance.now();
+    const tick = (now) => {
+      const t = now - t0 - tl.start - 250;
+      const w = Math.min(last, Math.max(0, Math.floor(t / tl.step)));
+      if (t >= 0) { setCount(num, tl.cum[w]); date.textContent = tl.dates[w]; }
+      if (t / tl.step < last) requestAnimationFrame(tick); else finish();
+    };
+    requestAnimationFrame(tick);
+  }
+
   const seen = new Set();
   const io = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
@@ -620,6 +749,7 @@ window.WRAP = /*__WRAP__*/null;
         seen.add(i);
         el.classList.add("in");
         countUp(el);
+        if (el.dataset.ticker) runTicker(el);
       }
     });
   }, { root: story, threshold: 0.4 });

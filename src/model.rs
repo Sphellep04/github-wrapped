@@ -17,6 +17,9 @@ pub struct RawData {
     pub repos: Vec<RepoActivity>,
     /// A sample of commits with timestamps (from the busiest repositories).
     pub commits: Vec<CommitSample>,
+    /// The year before, for the comparison slide. Has no commit samples.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous: Option<Box<RawData>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

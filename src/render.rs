@@ -9,6 +9,7 @@ use crate::stats::Wrap;
 
 const TEMPLATE: &str = include_str!("../web/template.html");
 const PLACEHOLDER: &str = "/*__WRAP__*/null";
+const META_SLOT: &str = "<!--__META__-->";
 
 /// Fonts shipped with the site (SIL Open Font License), written to `fonts/`.
 const FONTS: [(&str, &[u8]); 3] = [
@@ -17,19 +18,30 @@ const FONTS: [(&str, &[u8]); 3] = [
     ("plexmono-500.woff2", include_bytes!("../web/fonts/plexmono-500.woff2")),
 ];
 
-pub fn write_all(wrap: &Wrap, out_dir: &Path) -> Result<()> {
-    fs::create_dir_all(out_dir).with_context(|| format!("cannot create {}", out_dir.display()))?;
-
+/// The finished story page. `meta` is extra `<head>` markup (for example the
+/// social preview tags the web service adds); pass "" for a plain file.
+pub fn render_html(wrap: &Wrap, meta: &str) -> Result<String> {
     let json = serde_json::to_string(wrap)?;
-    fs::write(out_dir.join("wrap.json"), serde_json::to_string_pretty(wrap)?)?;
-
     // Commit messages come from the outside world, so make sure none of them
     // can close the script tag the data is embedded in.
     let safe_json = json.replace("</", "<\\/");
-    let html = TEMPLATE.replacen(PLACEHOLDER, &safe_json, 1);
-    fs::write(out_dir.join("index.html"), html)?;
+    Ok(TEMPLATE.replacen(PLACEHOLDER, &safe_json, 1).replacen(META_SLOT, meta, 1))
+}
 
-    fs::write(out_dir.join("share.svg"), share_card(wrap))?;
+/// A bundled font file by name, for the web service.
+pub fn font_bytes(name: &str) -> Option<&'static [u8]> {
+    FONTS.iter().find(|(n, _)| *n == name).map(|(_, b)| *b)
+}
+
+pub fn write_all(wrap: &Wrap, out_dir: &Path) -> Result<()> {
+    fs::create_dir_all(out_dir).with_context(|| format!("cannot create {}", out_dir.display()))?;
+
+    fs::write(out_dir.join("wrap.json"), serde_json::to_string_pretty(wrap)?)?;
+    fs::write(out_dir.join("index.html"), render_html(wrap, "")?)?;
+
+    let svg = share_card(wrap);
+    fs::write(out_dir.join("share.svg"), &svg)?;
+    fs::write(out_dir.join("share.png"), crate::png::svg_to_png(&svg)?)?;
 
     let font_dir = out_dir.join("fonts");
     fs::create_dir_all(&font_dir)?;
@@ -76,6 +88,15 @@ pub fn share_card(w: &Wrap) -> String {
         ));
     }
 
+    // Keep the big number inside the card: fewer digits can be bigger.
+    let digits = w.total_contributions.to_string().len();
+    let number_size = match digits {
+        0..=3 => 330,
+        4 => 270,
+        5 => 220,
+        _ => 180,
+    };
+
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
 <style>
@@ -87,8 +108,8 @@ pub fn share_card(w: &Wrap) -> String {
 <circle cx="70" cy="1330" r="250" fill="#ffe800"/>
 <text x="80" y="130" class="mono" font-size="34">@{login}</text>
 <text x="80" y="220" class="head" font-size="76">My {year} on GitHub</text>
-<text x="92" y="590" class="head" font-size="330" style="fill:#ffe800" textLength="640" lengthAdjust="spacingAndGlyphs">{total}</text>
-<text x="80" y="580" class="head" font-size="330" textLength="640" lengthAdjust="spacingAndGlyphs">{total}</text>
+<text x="92" y="{ny2}" class="head" font-size="{nsize}" style="fill:#ffe800">{total}</text>
+<text x="80" y="{ny}" class="head" font-size="{nsize}">{total}</text>
 <text x="80" y="672" class="head" font-size="64">contributions</text>
 <text x="80" y="766" class="mono" font-size="28">YOU ARE</text>
 <text x="80" y="830" class="head" font-size="70">{persona}</text>
@@ -100,6 +121,9 @@ pub fn share_card(w: &Wrap) -> String {
         login = esc(&w.login),
         year = w.year,
         total = w.total_contributions,
+        nsize = number_size,
+        ny = 580,
+        ny2 = 590,
         persona = esc(&w.persona.title),
         rows = row_svg,
     )

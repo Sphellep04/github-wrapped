@@ -7,7 +7,10 @@ use serde_json::{Value, json};
 
 use crate::model::{CommitSample, Day, RawData, RepoActivity, Totals};
 
-const ENDPOINT: &str = "https://api.github.com/graphql";
+/// The GraphQL endpoint. Can be pointed at a mock server while developing.
+fn endpoint() -> String {
+    std::env::var("GITHUB_GRAPHQL_URL").unwrap_or_else(|_| "https://api.github.com/graphql".into())
+}
 
 /// How many of the busiest repositories we read commit timestamps from.
 const HISTORY_REPOS: usize = 15;
@@ -61,7 +64,7 @@ query($owner: String!, $name: String!, $uid: ID!, $from: GitTimestamp!, $to: Git
 
 fn graphql(client: &Client, token: &str, query: &str, variables: Value) -> Result<Value> {
     let response = client
-        .post(ENDPOINT)
+        .post(endpoint())
         .bearer_auth(token)
         .header("User-Agent", "github-wrapped")
         .json(&json!({ "query": query, "variables": variables }))
@@ -81,13 +84,39 @@ fn graphql(client: &Client, token: &str, query: &str, variables: Value) -> Resul
     Ok(body["data"].clone())
 }
 
-pub fn fetch(login: &str, year: i32, token: &str) -> Result<RawData> {
+/// Swap the one-time code GitHub sent back for an access token.
+pub fn exchange_code(oauth_url: &str, client_id: &str, client_secret: &str, code: &str, redirect_uri: &str) -> Result<String> {
+    let response = Client::new()
+        .post(format!("{}/login/oauth/access_token", oauth_url.trim_end_matches('/')))
+        .header("Accept", "application/json")
+        .header("User-Agent", "github-wrapped")
+        .json(&json!({ "client_id": client_id, "client_secret": client_secret, "code": code, "redirect_uri": redirect_uri }))
+        .send()
+        .context("could not reach GitHub to finish signing in")?;
+    let body: Value = response.json().context("GitHub sent back something that was not JSON")?;
+    if let Some(err) = body["error"].as_str() {
+        bail!("GitHub did not accept the sign-in ({err})");
+    }
+    body["access_token"].as_str().map(String::from).context("GitHub did not return an access token")
+}
+
+const VIEWER_QUERY: &str = "query { viewer { login } }";
+
+/// The login that owns this token.
+pub fn viewer_login(token: &str) -> Result<String> {
     let client = Client::new();
+    let data = graphql(&client, token, VIEWER_QUERY, json!({}))?;
+    data["viewer"]["login"].as_str().map(String::from).context("GitHub did not say who this token belongs to")
+}
+
+/// Everything except the commit timestamps. Also returns the user's id, which
+/// the commit history query needs.
+fn summary(client: &Client, token: &str, login: &str, year: i32) -> Result<(RawData, String)> {
     let from = format!("{year}-01-01T00:00:00Z");
     let to = format!("{year}-12-31T23:59:59Z");
 
     let data = graphql(
-        &client,
+        client,
         token,
         SUMMARY_QUERY,
         json!({ "login": login, "from": from, "to": to }),
@@ -137,16 +166,7 @@ pub fn fetch(login: &str, year: i32, token: &str) -> Result<RawData> {
         .collect();
     repos.sort_by(|a, b| b.commits.cmp(&a.commits));
 
-    let mut commits = Vec::new();
-    for repo in repos.iter().take(HISTORY_REPOS) {
-        match fetch_history(&client, token, &repo.name, &uid, &from, &to) {
-            Ok(mut found) => commits.append(&mut found),
-            // A repo we can no longer read should not sink the whole wrap.
-            Err(err) => eprintln!("skipping history of {}: {err:#}", repo.name),
-        }
-    }
-
-    Ok(RawData {
+    let raw = RawData {
         login: user["login"].as_str().unwrap_or(login).to_string(),
         name: user["name"].as_str().map(String::from),
         avatar_url: user["avatarUrl"].as_str().unwrap_or_default().to_string(),
@@ -154,8 +174,36 @@ pub fn fetch(login: &str, year: i32, token: &str) -> Result<RawData> {
         totals,
         calendar,
         repos,
-        commits,
-    })
+        commits: Vec::new(),
+        previous: None,
+    };
+    Ok((raw, uid))
+}
+
+/// Fetch a full wrap for `login`. With `compare` set, the year before is read
+/// too (summary only) so the story can say how this year stacks up.
+pub fn fetch(login: &str, year: i32, token: &str, compare: bool) -> Result<RawData> {
+    let client = Client::new();
+    let from = format!("{year}-01-01T00:00:00Z");
+    let to = format!("{year}-12-31T23:59:59Z");
+
+    let (mut raw, uid) = summary(&client, token, login, year)?;
+
+    for repo in raw.repos.iter().take(HISTORY_REPOS) {
+        match fetch_history(&client, token, &repo.name, &uid, &from, &to) {
+            Ok(mut found) => raw.commits.append(&mut found),
+            // A repo we can no longer read should not sink the whole wrap.
+            Err(err) => eprintln!("skipping history of {}: {err:#}", repo.name),
+        }
+    }
+
+    if compare {
+        match summary(&client, token, login, year - 1) {
+            Ok((prev, _)) => raw.previous = Some(Box::new(prev)),
+            Err(err) => eprintln!("could not read {} for the comparison: {err:#}", year - 1),
+        }
+    }
+    Ok(raw)
 }
 
 fn fetch_history(
