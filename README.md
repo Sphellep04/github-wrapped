@@ -22,27 +22,48 @@ anywhere (Vercel, GitHub Pages and so on).
 
 Private repository names are hidden by default. Use `--show-private` to show them.
 
-## Try it without a token
+## Getting started (your checklist)
+
+### 1. Once only: install the tools
+
+- Rust (https://rustup.rs). Check with `rustc --version`.
+- Git, and a clone of this repository:
 
 ```bash
-cargo run -- --demo --out dist
+git clone https://github.com/Sphellep04/github-wrapped.git
+cd github-wrapped
 ```
 
-Then open `dist/index.html`.
+Check the design first, no account needed: `cargo run --release -- --demo --out dist`, then open `dist/index.html`.
 
-## Build your own wrap
+### 2. Make a GitHub token
 
-1. Create a personal access token at https://github.com/settings/tokens
-   (a classic token with the `read:user` and `repo` scopes lets private
-   activity count, `read:user` alone gives public activity only).
-2. Run it:
+1. Go to https://github.com/settings/tokens and choose **Generate new token (classic)**.
+2. Name it `github-wrapped`, set a short expiry (30 days is plenty).
+3. Tick `read:user`. Also tick `repo` if you want private repositories to count. Leave everything else off.
+4. Copy the token (it starts with `ghp_`). GitHub shows it only once.
+
+For private work to appear in the contribution graph, also turn on **Include private contributions on my profile** in your GitHub profile settings.
+
+### 3. Build your wrap
+
+macOS or Linux:
 
 ```bash
 export GITHUB_WRAPPED_TOKEN=ghp_your_token_here
 cargo run --release -- --user Sphellep04 --year 2026 --utc-offset 2 --out dist
 ```
 
-`--utc-offset 2` makes the time of day stats match Windhoek time.
+Windows PowerShell:
+
+```powershell
+$env:GITHUB_WRAPPED_TOKEN = "ghp_your_token_here"
+cargo run --release -- --user Sphellep04 --year 2026 --utc-offset 2 --out dist
+```
+
+- `--utc-offset 2` makes the time of day charts match Windhoek time. Use your own offset for anyone else (for example `-5` for New York, `0` for London).
+- It takes a minute or two, because it reads commit times from your 15 busiest repositories.
+- Open `dist/index.html`. The folder also contains `share.png` (for social posts), `share.svg`, `wrap.json` and the `fonts` folder. Keep the folder together.
 
 Useful extras:
 
@@ -50,10 +71,67 @@ Useful extras:
 |---|---|
 | `--save-raw raw.json` | Saves what GitHub returned so you can rebuild later |
 | `--from-raw raw.json` | Rebuilds from a saved file with no network calls |
-| `--show-private` | Shows private repository names |
+| `--show-private` | Shows private repository names (they are hidden by default) |
+| `--no-compare` | Skips the comparison with last year (saves a few API calls) |
+| `--year 2025` | Builds another year |
 | `--demo` | Uses made-up data |
 
-Never commit your token. `raw.json` and `dist/` are ignored by git.
+Never commit your token. `raw.json`, `dist/` and `.env` are ignored by git. Delete the token on GitHub when you are done.
+
+### 4. Put it online (optional)
+
+`dist` is a plain static site, so any static host works.
+
+- **Vercel:** `npx vercel dist --prod`, or drag the `dist` folder into the Vercel dashboard.
+- **GitHub Pages:** copy the contents of `dist` into a repository (or a `docs` folder), then turn on Pages in the repository settings.
+
+Anyone with the link can open it. Before sharing, check the busiest-commit receipt and the word poster, because they quote your commit messages. Private repository names and commit messages are masked unless you used `--show-private`.
+
+### 5. Sharing it with other people
+
+There are two ways, and the second is the one to use for more than a couple of friends.
+
+**A. Friends run it themselves (no hosting).** Send them the repository link and these steps: install Rust, clone, make their own token (step 2), then run the command in step 3 with their own `--user` and `--utc-offset`. Their token never leaves their machine. Never ask anyone to send you their token.
+
+**B. Host the web service (everyone signs in with GitHub).**
+
+1. Create an OAuth app at https://github.com/settings/developers, **New OAuth App**:
+   - Homepage URL: your public address, for example `https://wrapped.example.com`
+   - Authorization callback URL: that address plus `/callback`, for example `https://wrapped.example.com/callback`
+   - Copy the **Client ID**, then **Generate a new client secret** and copy it.
+   - GitHub allows one callback URL per app, so make a second app for local testing with `http://localhost:8080/callback`.
+2. Deploy the included `Dockerfile` to a host that runs containers and keeps a disk (Fly.io, Railway or Render). Vercel cannot run it. Example for Fly.io:
+
+```bash
+fly launch --no-deploy                 # say yes to using the Dockerfile
+fly volumes create data --size 1       # the cache lives here
+# in fly.toml add:  [mounts]  source = "data"  destination = "/data"
+fly secrets set GITHUB_CLIENT_ID=xxxx GITHUB_CLIENT_SECRET=xxxx BASE_URL=https://your-app.fly.dev
+fly deploy
+```
+
+3. Open your address, click **Sign in with GitHub**, and check you land on your own wrap. Then share the home page link; each person gets their own page at `/u/their-login/2026/`.
+4. To run it on your own machine first:
+
+```bash
+export GITHUB_CLIENT_ID=xxxx GITHUB_CLIENT_SECRET=xxxx BASE_URL=http://localhost:8080
+cargo run --release -- serve
+```
+
+Keep `GITHUB_CLIENT_SECRET` out of git. Every variable is listed in the Web service section below.
+
+### Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| `no token given` | Set `GITHUB_WRAPPED_TOKEN` in the same terminal you run the command in |
+| `GitHub answered 401` | The token is wrong, expired or was deleted. Make a new one |
+| `GitHub answered 403` or rate limit | Wait an hour and retry. A saved `--save-raw` file avoids refetching |
+| Private repos missing | The token needs the `repo` scope, and use `--show-private` to show their names |
+| Time of day looks wrong | Check `--utc-offset` |
+| Sign-in page says "off" | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are not set on the server |
+| `redirect_uri` error from GitHub | `BASE_URL` plus `/callback` must match the OAuth app's callback URL exactly |
+| Wrap is gone after a restart | Mount a persistent volume at `/data` (or set `CACHE_DIR`) |
 
 ## How it works
 
