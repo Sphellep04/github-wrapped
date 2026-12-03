@@ -72,11 +72,23 @@ GitHub GraphQL  ->  github.rs  ->  RawData  ->  stats.rs  ->  Wrap  ->  render.r
 
 ## Design
 
-Riso print look: flat spot colours (pink, cobalt, yellow, green, orange, ink),
-overprinted shapes, a little paper grain and one dot-based visual language
-throughout. Every chart is custom: an area-proportional treemap, a wall calendar
-of dots, a bead chain for the streak, a 24-hour radial clock, overlapping bubbles
-for weekdays and a word poster. Motion respects `prefers-reduced-motion`.
+The wrap is a printed zine. Each "page" is a spread on a coloured print-shop table:
+two paper sheets with crop marks, registration targets, a colour bar, folio numbers
+and staples through the spine. Two centrefolds (your year filling up, and your
+persona) run across both sheets, there is a cover with a barcode made from your
+login, a receipt taped into the page, and a back cover with a tear-off stub.
+
+Signature motion is the press pass: each spread lands on the table, an ink roller
+passes over it, the colour plates drop in slightly out of register and settle, the
+colour bar fills one ink at a time, the page gives a small thump, and hand-drawn
+marker loops draw themselves around key numbers. Everything respects
+`prefers-reduced-motion`.
+
+Flat spot colours (pink, cobalt, yellow, green, orange, ink) overprint with
+multiply. Every chart is custom: an area-proportional treemap, a wall calendar of
+dots, a contribution graph that fills square by square, a bead chain for the streak,
+a 24-hour radial clock, overlapping bubbles for weekdays and a word poster. The
+share card and the landing page are built in the same zine style.
 
 Fonts are bundled so the site looks the same everywhere and works offline:
 Bricolage Grotesque and IBM Plex Mono, both under the SIL Open Font License 1.1.
