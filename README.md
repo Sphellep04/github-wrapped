@@ -85,7 +85,21 @@ Never commit your token. `raw.json`, `dist/` and `.env` are ignored by git. Dele
 For now you can simply open `dist/index.html` on your own computer and nothing leaves it. If you want a link, `dist` is a plain static site, so any static host works.
 
 - **Vercel:** `npx vercel dist --prod`, or drag the `dist` folder into the Vercel dashboard.
-- **GitHub Pages:** copy the contents of `dist` into a repository (or a `docs` folder), then turn on Pages in the repository settings.
+- **GitHub Pages:** copy the contents of `dist` into a repository (or a `docs` folder), then turn on Pages in the repository settings. Or let GitHub build it for you, see below.
+
+#### Build in the cloud with GitHub Actions (no Rust on your computer)
+
+Useful when you cannot install Rust, or when your computer blocks newly built programs (for example a company laptop with Microsoft Defender attack surface reduction rules). The workflow in `.github/workflows/wrap.yml` builds the wrap on GitHub's servers and publishes it to GitHub Pages.
+
+1. Make a token as in step 2.
+2. In your fork of this repository, go to **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Name it `GH_WRAPPED_TOKEN` and paste the token as the value.
+3. Go to **Settings**, **Pages**, and under **Source** choose **GitHub Actions**.
+4. Go to the **Actions** tab, choose **Build and publish wrap**, then **Run workflow**. Leave the year empty for the current year, and set the UTC offset (2 for Windhoek).
+5. After a few minutes the wrap is live at `https://<your-username>.github.io/github-wrapped/`.
+
+The wrap is built for the owner of the repository. It only runs when you start it, so the token is not used on every push.
+
+A GitHub Pages site is public. That is why this workflow never uses `--show-private`: private repositories count towards every total and chart, but their names, commit messages and words are always masked. Delete the token on GitHub (and the secret) when you no longer need it.
 
 Anyone with the link can open it. Before sharing, check the busiest-commit receipt and the word poster, because they quote your commit messages. Private repository names and commit messages are masked unless you used `--show-private`.
 

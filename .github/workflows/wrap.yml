@@ -1,0 +1,100 @@
+# Builds your wrap on GitHub's servers and publishes it to GitHub Pages.
+#
+# Runs only when you start it from the Actions tab ("Run workflow").
+# Needs a repository secret called GH_WRAPPED_TOKEN (a classic token with
+# read:user, plus repo if private work should count).
+#
+# Private repositories count towards every total and chart, but their names,
+# commit messages and words are always masked here: this workflow never passes
+# --show-private, because a GitHub Pages site is public.
+
+name: Build and publish wrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Year to build (leave empty for the current year)"
+        required: false
+        default: ""
+      utc_offset:
+        description: "Hours to add to UTC for time of day charts (Windhoek is 2)"
+        required: false
+        default: "2"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install Rust (stable)
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Cache Rust build files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Compile
+        run: cargo build --release --locked
+
+      - name: Build the wrap
+        env:
+          GITHUB_WRAPPED_TOKEN: ${{ secrets.GH_WRAPPED_TOKEN }}
+          # Inputs go through env, never straight into the script, so nothing
+          # typed into the form can run as a shell command.
+          INPUT_YEAR: ${{ inputs.year }}
+          INPUT_UTC_OFFSET: ${{ inputs.utc_offset }}
+          WRAP_USER: ${{ github.repository_owner }}
+        run: |
+          if [ -z "$GITHUB_WRAPPED_TOKEN" ]; then
+            echo "::error::The GH_WRAPPED_TOKEN secret is missing. Add it under Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+          if [ -n "$INPUT_YEAR" ] && ! [[ "$INPUT_YEAR" =~ ^[0-9]{4}$ ]]; then
+            echo "::error::Year must be four digits, for example 2026."
+            exit 1
+          fi
+          if ! [[ "$INPUT_UTC_OFFSET" =~ ^-?[0-9]{1,2}$ ]]; then
+            echo "::error::UTC offset must be a whole number of hours, for example 2 or -5."
+            exit 1
+          fi
+          args=(--user "$WRAP_USER" --utc-offset "$INPUT_UTC_OFFSET" --out dist)
+          if [ -n "$INPUT_YEAR" ]; then
+            args+=(--year "$INPUT_YEAR")
+          fi
+          ./target/release/github-wrapped "${args[@]}"
+
+      - name: Set up GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
