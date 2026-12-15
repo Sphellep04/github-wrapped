@@ -6,347 +6,281 @@
 <title>GitHub Wrapped</title>
 <!--__META__-->
 <style>
-  @font-face { font-family: "Bricolage"; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
-  @font-face { font-family: "Plex Mono"; src: url(fonts/plexmono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
-  @font-face { font-family: "Plex Mono"; src: url(fonts/plexmono-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
-
+  @font-face { font-family: "Overpass"; src: url(fonts/overpass.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+  @font-face { font-family: "Overpass Mono"; src: url(fonts/overpass-mono.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
 
   :root {
-    --pink: #ff48b0;
-    --blue: #0078bf;
-    --yellow: #ffe800;
-    --green: #00a95c;
-    --orange: #ff6c2f;
-    --ink: #16130f;
-    --paper: #ecede7;
-    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
-    /* Paper: soft mottling plus fine fibres, both as tiny inline SVGs */
-    --tex:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.22'/></svg>"),
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23m)' opacity='0.16'/></svg>");
+    --paper: #f2f3ef; --ink: #101317; --mute: #565b61; --wall: #ec4b32; --led: #fff1d6; --led-off: #26221d;
+    --l1: #e8452c; --l2: #1d5bd8; --l3: #0e9e6e; --l4: #f2b705; --l5: #9b3fb0; --lp: #8b9096;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1); --pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --rail: 64px;
   }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
-  body {
-    background: var(--ink);
-    color: var(--ink);
-    font-family: "Bricolage", "Helvetica Neue", Arial, sans-serif;
-    font-size: 16px;
-    -webkit-font-smoothing: antialiased;
-    overflow: hidden;
-  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--paper); color: var(--ink); font-family: "Overpass", system-ui, sans-serif; font-size: 16px; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: "Overpass Mono", ui-monospace, monospace; }
+
   main { height: 100dvh; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
   main::-webkit-scrollbar { display: none; }
+  main:focus { outline: none; }
 
-  /* The print-shop table. Its colour changes from spread to spread. */
-  .spread {
-    position: relative; min-height: 100dvh; scroll-snap-align: start;
-    background: var(--table); color: var(--fg);
-    display: grid; place-items: center;
-    padding: clamp(48px, 7vh, 72px) clamp(8px, 3vw, 44px) clamp(44px, 7vh, 72px);
-    overflow: hidden;
-  }
-  .tb-pink { --table: var(--pink); --fg: var(--ink); }
-  .tb-yellow { --table: var(--yellow); --fg: var(--ink); }
-  .tb-blue { --table: var(--blue); --fg: var(--paper); }
-  .tb-green { --table: var(--green); --fg: var(--ink); }
-  .tb-orange { --table: var(--orange); --fg: var(--ink); }
-  .tb-ink { --table: var(--ink); --fg: var(--paper); }
-  .tb-paper { --table: var(--paper); --fg: var(--ink); }
-  /* Spots of ink left on the table */
-  .tdec { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-  .par { position: absolute; transform: translate3d(0, calc(var(--p, 0) * var(--s, 50px)), 0); }
-  .mul { mix-blend-mode: multiply; }
+  /* Each spread is a stop on the line */
+  /* minmax(0, 1fr) keeps wide content (the word ticker) from stretching the page past the screen */
+  .stop { position: relative; min-height: 100dvh; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center;
+    padding: 56px 40px 56px calc(var(--rail) + 40px); overflow: hidden; }
+  /* The departure board hangs on a full vermilion wall */
+  .stop.red { background: var(--wall); }
+  .red .lede, .red .sign b { color: var(--ink); opacity: 1; }
+  .wrap { width: min(100%, 1080px); min-width: 0; margin: 0 auto; }
 
-  /* The zine itself: one or two sheets, slightly crooked, with a soft shadow */
-  .book {
-    position: relative; z-index: 1; width: min(100%, 1240px);
-    height: clamp(540px, calc(100dvh - 124px), 780px);
-    display: grid; grid-template-columns: 1fr 1fr;
-    --tilt: 0deg; transform: rotate(var(--tilt));
-    filter: drop-shadow(0 2px 0 rgba(20, 17, 15, 0.25)) drop-shadow(0 26px 28px rgba(20, 17, 15, 0.42));
-  }
-  .book.one { grid-template-columns: 1fr; width: min(100%, 520px); }
-  .book.one.wide { width: min(100%, 1240px); }
-  .in .book { animation: kachunk 0.5s ease 1s; }
-  @keyframes kachunk {
-    0%, 100% { transform: rotate(var(--tilt)) translateY(0); }
-    38% { transform: rotate(var(--tilt)) translateY(5px) scale(0.997); }
-    70% { transform: rotate(var(--tilt)) translateY(-1px); }
-  }
+  /* The station sign at the top of each stop */
+  .sign { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 22px; font-size: 18px; font-weight: 700; }
+  .sign i { width: 22px; height: 22px; border-radius: 50%; border: 5px solid currentColor; background: var(--paper); flex: none; }
+  .red .sign i { background: var(--wall); }
+  .sign b { font-weight: 400; color: var(--mute); }
 
-  .sheet {
-    --bg: var(--paper); --fg: var(--ink);
-    position: relative; overflow: hidden; container-type: inline-size;
-    background-color: var(--bg); background-image: var(--gut, none), var(--tex);
-    color: var(--fg);
-    display: flex; flex-direction: column; justify-content: center;
-    padding: clamp(26px, 4.4cqw, 48px) clamp(24px, 4.6cqw, 52px) 64px;
-    opacity: 0; transform: translateY(46px);
-    transition: opacity 0.35s ease 0.05s, transform 0.9s var(--ease-out) 0.05s;
-  }
-  .sheet.r { transition-delay: 0.2s, 0.2s; }
-  .in .sheet { opacity: 1; transform: none; }
-  .sheet.l { --gut: linear-gradient(to left, rgba(20, 17, 15, 0.26), rgba(20, 17, 15, 0.06) 5%, transparent 12%); }
-  .sheet.r { --gut: linear-gradient(to right, rgba(20, 17, 15, 0.26), rgba(20, 17, 15, 0.06) 5%, transparent 12%); }
-  .book.wide .sheet { --gut: linear-gradient(90deg, transparent 44%, rgba(20, 17, 15, 0.2) 49.6%, rgba(20, 17, 15, 0.28) 50%, rgba(20, 17, 15, 0.2) 50.4%, transparent 56%); }
-  .fl-pink { --bg: var(--pink); } .fl-yellow { --bg: var(--yellow); } .fl-blue { --bg: var(--blue); --fg: var(--paper); }
-  .fl-green { --bg: var(--green); } .fl-orange { --bg: var(--orange); } .fl-ink { --bg: var(--ink); --fg: var(--paper); }
-  /* Crop marks in the margin, like a proof sheet */
-  .sheet::before {
-    content: ""; position: absolute; inset: 12px; z-index: 3; pointer-events: none; opacity: 0.5;
-    background:
-      linear-gradient(currentColor, currentColor) 0 0 / 12px 1px no-repeat, linear-gradient(currentColor, currentColor) 0 0 / 1px 12px no-repeat,
-      linear-gradient(currentColor, currentColor) 100% 0 / 12px 1px no-repeat, linear-gradient(currentColor, currentColor) 100% 0 / 1px 12px no-repeat,
-      linear-gradient(currentColor, currentColor) 0 100% / 12px 1px no-repeat, linear-gradient(currentColor, currentColor) 0 100% / 1px 12px no-repeat,
-      linear-gradient(currentColor, currentColor) 100% 100% / 12px 1px no-repeat, linear-gradient(currentColor, currentColor) 100% 100% / 1px 12px no-repeat;
-  }
-  /* The ink roller passes over the page once as it prints */
-  .sheet::after {
-    content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; mix-blend-mode: multiply;
-    background: linear-gradient(90deg, transparent, rgba(20, 17, 15, 0.16) 45%, rgba(20, 17, 15, 0.16) 55%, transparent);
-    transform: translateX(-110%);
-  }
-  .in .sheet::after { animation: roll 1.3s ease-in-out 0.35s; }
-  @keyframes roll { 0% { transform: translateX(-110%); } 100% { transform: translateX(110%); } }
-  .art { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-  .pg { position: relative; z-index: 2; width: 100%; }
+  h1, h2 { margin: 0; font-weight: 900; line-height: 0.95; letter-spacing: -0.025em; }
+  h2 { font-size: clamp(44px, 8.4vw, 104px); }
+  /* Headings that share their row with a picture */
+  h2.md { font-size: clamp(40px, 6vw, 78px); }
+  .lede { margin: 18px 0 0; max-width: 34ch; font-size: clamp(18px, 2.2vw, 22px); line-height: 1.35; color: var(--mute); }
 
-  /* Press furniture */
-  .foot {
-    position: absolute; left: 30px; right: 30px; bottom: 22px; z-index: 3;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;
-  }
-  .foot .head { opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .foot .folio { font-weight: 500; }
-  .sheet.r .foot { flex-direction: row-reverse; }
-  .cbar { display: inline-flex; gap: 3px; }
-  .cbar i { width: 11px; height: 11px; display: block; box-shadow: 0 0 0 1px rgba(20, 17, 15, 0.35); transform: scale(0); transition: transform 0.35s var(--ease-pop); }
-  .in .cbar i { transform: scale(1); }
-  .cbar i:nth-child(1) { background: var(--yellow); transition-delay: 0.5s; } .cbar i:nth-child(2) { background: var(--pink); transition-delay: 0.7s; }
-  .cbar i:nth-child(3) { background: var(--blue); transition-delay: 0.9s; } .cbar i:nth-child(4) { background: #16130f; transition-delay: 1.1s; }
-  .cbar i:nth-child(5) { background: var(--green); transition-delay: 1.3s; }
-  .reg { position: absolute; z-index: 3; top: 20px; width: 24px; height: 24px; pointer-events: none; opacity: 0; transform: rotate(-120deg) scale(0.4); transition: opacity 0.3s ease 0.8s, transform 1s var(--ease-out) 0.8s; }
-  .sheet.l .reg { left: 28px; } .sheet.r .reg { right: 28px; } .book.one .reg { right: 28px; }
-  .in .reg { opacity: 0.8; transform: none; }
-  .reg * { fill: none; stroke: currentColor; stroke-width: 1.4; }
-  .staple { position: absolute; z-index: 5; left: 50%; width: 13px; height: 40px; margin-left: -6.5px; transform: scaleY(0); transition: transform 0.25s var(--ease-pop) 1.15s; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.75)) drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); }
-  .in .staple { transform: scaleY(1); }
+  /* Entrances: everything waits for the stop to come into view */
+  .rise { opacity: 0; transform: translateY(18px); transition: opacity 0.6s var(--ease), transform 0.8s var(--ease); transition-delay: calc(var(--i, 0) * 110ms + 150ms); }
+  .in .rise { opacity: 1; transform: none; }
 
-  /* Type */
-  .label { font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 18px; }
-  .h { font-weight: 800; font-stretch: 78%; font-size: clamp(46px, 19cqi, 168px); line-height: 0.9; letter-spacing: -0.015em; }
-  .h.sm { font-size: clamp(38px, 15.5cqi, 130px); }
-  .h.md { font-size: clamp(38px, 13cqi, 110px); }
-  .num { font-weight: 800; font-stretch: 75%; font-size: clamp(90px, var(--fs, 34cqi), 340px); line-height: 0.8; letter-spacing: -0.02em; padding-top: 0.06em; }
-  .note { font-size: 18px; font-weight: 500; line-height: 1.45; max-width: 30em; margin-top: 22px; }
-  .mono { font-family: "Plex Mono", ui-monospace, monospace; }
-  .ln { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
-  .ln > span { display: block; transform: translateY(108%); transition: transform 0.95s var(--ease-out) calc(var(--i, 0) * 90ms + 520ms); }
-  .in .ln > span { transform: none; }
-  .fade { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease calc(var(--i, 0) * 100ms + 650ms), transform 0.7s var(--ease-out) calc(var(--i, 0) * 100ms + 650ms); }
-  .in .fade { opacity: 1; transform: none; }
-  .stamp { opacity: 0; transform: scale(1.4) rotate(var(--r, -5deg)); transition: opacity 0.2s ease calc(var(--i, 0) * 120ms + 600ms), transform 0.55s var(--ease-pop) calc(var(--i, 0) * 120ms + 600ms); }
-  .in .stamp { opacity: 1; transform: scale(1) rotate(var(--r, -5deg)); }
-  /* Overprint: a second ink layer, off register, that settles into place */
-  .mis { position: relative; display: inline-block; color: var(--c1, var(--blue)); }
-  .mis::after { content: attr(data-t); position: absolute; left: 0; top: 0; color: var(--c2, var(--pink)); mix-blend-mode: multiply; transform: translate(0.16em, 0.1em); transition: transform 1.4s var(--ease-out) 0.6s; }
-  .in .mis::after { transform: translate(0.03em, 0.02em); }
-  /* A printed plate that lands slightly out of register */
-  .pr { opacity: 0; transform: translate(var(--dx, 14px), var(--dy, -10px)) scale(var(--sc, 1)); transition: opacity 0.3s ease calc(var(--k, 0) * 200ms + 450ms), transform 1.2s var(--ease-out) calc(var(--k, 0) * 200ms + 450ms); }
-  .in .pr { opacity: 1; transform: none; }
-  .halftone { position: absolute; background-image: radial-gradient(circle at center, var(--dot, var(--ink)) 2.4px, transparent 2.9px); background-size: 13px 13px; -webkit-mask-image: linear-gradient(var(--dir, to top), #000, transparent 85%); mask-image: linear-gradient(var(--dir, to top), #000, transparent 85%); }
-  /* Hand-drawn marker, drawn on */
-  .scrib { position: absolute; overflow: visible; pointer-events: none; z-index: 3; }
-  .scrib path { fill: none; stroke: var(--sc, var(--pink)); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.95s var(--ease-out) var(--sd, 1.6s); }
-  .in .scrib path { stroke-dashoffset: 0; }
-  .rel { position: relative; display: inline-block; }
+  /* 1. Cover: the year drawn as a transit map */
+  .cover { text-align: left; }
+  .yearmap { width: min(100%, 760px); height: auto; display: block; margin: 8px 0 28px; overflow: visible; }
+  .yearmap .ln { fill: none; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s var(--ease); transition-delay: calc(var(--i) * 260ms + 200ms); }
+  .in .yearmap .ln { stroke-dashoffset: 0; }
+  .st { fill: var(--paper); stroke: var(--ink); stroke-width: 5; transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.5s var(--pop); transition-delay: calc(var(--i) * 260ms + 1300ms); }
+  .in .st { transform: scale(1); }
+  .train { fill: var(--ink); }
+  .cover h1 { font-size: clamp(34px, 6vw, 72px); max-width: 16ch; }
+  .cover .who { margin: 14px 0 0; font-size: 18px; color: var(--mute); }
+  .depart { position: absolute; bottom: 22px; left: calc(var(--rail) + 40px); font-size: 16px; color: var(--mute); }
+  .depart span { display: inline-block; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(5px); } }
 
-  /* Cover */
-  .cover-mast { padding-right: 30px; display: flex; justify-content: space-between; gap: 12px; font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .cover-title { font-weight: 800; font-stretch: 75%; font-size: clamp(64px, 26cqi, 190px); line-height: 0.82; letter-spacing: -0.02em; margin: 20px 0 14px; }
-  .cover-title span { display: block; }
-  .tape { display: inline-block; background: var(--yellow); color: var(--ink); font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 16px; letter-spacing: 0.06em; padding: 8px 16px; transform: rotate(-3deg); box-shadow: 0 2px 0 rgba(20, 17, 15, 0.25); }
-  .barcode { display: block; height: 54px; margin-top: 22px; }
-  .perf { border: 0; border-top: 2px dashed currentColor; opacity: 0.5; margin: 20px 0 8px; }
+  /* 2. Departure board */
+  .board { border-radius: 14px; padding: clamp(16px, 3vw, 28px); background: #0e1115; color: #f4f1ea; box-shadow: inset 0 0 0 6px #07090b, 0 28px 40px -18px rgba(60, 10, 0, 0.6); }
+  .board-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .dm { display: block; height: auto; }
+  .flaps { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-end; }
+  .flap { position: relative; width: clamp(46px, 9.5vw, 96px); height: clamp(68px, 14vw, 140px); border-radius: 8px; background: #1b1f25; color: #f4f1ea; perspective: 300px;
+    font-family: "Overpass Mono", ui-monospace, monospace; font-weight: 500; font-size: clamp(44px, 10vw, 104px); }
+  .flap.sep { width: auto; background: none; padding: 0 2px; }
+  .flap > span { position: absolute; inset: 0; display: grid; place-items: center; line-height: 1; border-radius: 8px; background: inherit; backface-visibility: hidden; }
+  .flap .hi { clip-path: inset(0 0 50% 0); }
+  .flap .lo { clip-path: inset(50% 0 0 0); }
+  .flap .leaf { clip-path: inset(0 0 50% 0); transform-origin: 50% 50%; background: #20252c; visibility: hidden; }
+  .flap .leaf.go { visibility: visible; animation: fall 70ms linear forwards; }
+  @keyframes fall { to { transform: rotateX(-90deg); } }
+  .flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #0b0d10; z-index: 2; }
+  .flap.sep::after { display: none; }
+  .total-cap { margin: 14px 0 26px; font-size: 18px; color: #c4bfb5; }
+  .rows { width: 100%; border-collapse: collapse; font-family: "Overpass Mono", ui-monospace, monospace; font-size: 16px; }
+  .rows th { text-align: left; font-family: "Overpass", system-ui, sans-serif; font-weight: 400; color: #a29d93; padding: 0 0 10px; font-size: 15px; }
+  .rows td { padding: 12px 0; border-top: 1px solid #23272d; }
+  .rows td:first-child, .rows th:first-child { width: 6em; }
+  .rows td:first-child { color: var(--led); font-weight: 600; }
+  .rows td:last-child, .rows th:last-child { text-align: right; }
+  .rows tr { opacity: 0; transform: rotateX(80deg); transform-origin: top; transition: opacity 0.3s, transform 0.5s var(--ease); transition-delay: calc(var(--i) * 140ms + 1500ms); }
+  .in .rows tr { opacity: 1; transform: none; }
+  .board { min-width: 0; overflow: hidden; }
+  .ticker { margin-top: 24px; overflow: hidden; contain: inline-size; border-top: 1px solid #23272d; padding-top: 18px; }
+  .ticker-track { display: flex; width: max-content; animation: run var(--dur, 40s) linear infinite; }
+  @keyframes run { to { transform: translateX(-50%); } }
 
-  /* Treemap */
-  .tm { display: flex; gap: 6px; height: min(56vh, 520px); }
-  .tm-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .blk { flex: 1; min-height: 76px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; background: var(--c); color: var(--tc, var(--ink)); clip-path: inset(100% 0 0 0); transition: clip-path 0.9s var(--ease-out) calc(var(--i) * 120ms + 600ms); min-width: 0; }
-  .in .blk { clip-path: inset(0); }
-  .blk b { font-weight: 800; font-stretch: 75%; font-size: clamp(36px, 12cqi, 110px); line-height: 0.85; }
-  .blk span { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+  /* 3. The year as a route */
+  /* Text sits above the map so the map gets the full width and its labels stay readable */
+  .route-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 48px; align-items: end; }
+  .route-wrap .route { grid-column: 1 / -1; margin-top: 18px; }
+  .route-wrap .lede { margin-top: 0; }
+  .route { width: 100%; height: auto; display: block; overflow: visible; }
+  .route .track { fill: none; stroke: var(--l1); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.2s var(--ease) 0.3s; }
+  .in .route .track { stroke-dashoffset: 0; }
+  .route .ms { transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.5s var(--pop); transition-delay: calc(var(--i) * 150ms + 700ms); }
+  .in .route .ms { transform: scale(1); }
+  .route .stn { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
+  .route .stn.none { stroke-dasharray: 4 4; stroke-width: 3; }
+  .route .lbl { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 16px; fill: var(--mute); }
+  .route .lbl b, .route .mn { font-family: "Overpass", system-ui, sans-serif; font-weight: 800; font-size: 22px; fill: var(--ink); }
+  .route .peak .stn { stroke-width: 7; }
+  .route .tag rect { fill: var(--l4); }
+  .route .tag text { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; fill: var(--ink); }
+  .route .pulse { fill: none; stroke: var(--l4); stroke-width: 4; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .in .route .pulse { animation: ping 2s ease-out 3s infinite; }
+  @keyframes ping { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
+  .lede + .callout { margin-top: 20px; }
+  .callout { display: inline-grid; gap: 4px; padding: 14px 18px; background: var(--ink); color: var(--paper); border-radius: 10px; }
+  .callout span { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 14px; color: var(--l4); }
+  .callout b { font-weight: 800; font-size: 28px; }
 
-  /* Calendar wall */
-  .wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 18px; }
-  .mo svg { width: 100%; height: auto; display: block; overflow: visible; }
-  .mo figcaption { display: flex; justify-content: space-between; margin-top: 6px; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; }
-  .dot { transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.6s var(--ease-pop) var(--d, 0ms); }
-  .in .dot { transform: scale(1); }
-  .dot.on { fill: var(--yellow); } .dot.off { fill: rgba(242, 243, 239, 0.32); } .dot.peak { fill: var(--pink); }
-  .in .dot.peak { animation: beat 1.6s ease-in-out 2.2s infinite; }
-  @keyframes beat { 50% { transform: scale(1.35); } }
+  /* 4. Timetable */
+  .tt-wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px; align-items: center; }
+  .tt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; font-family: "Overpass Mono", ui-monospace, monospace; font-size: 16px; }
+  .tt-row { display: grid; grid-template-columns: 2.4em 1fr; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border-radius: 6px; border-bottom: 1px solid #d9dbd4; }
+  .tt-row.peak { background: var(--l4); border-color: transparent; font-weight: 500; }
+  .tt-row .dots { display: flex; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
+  .tt-row .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); flex: none; transform: scale(0); transition: transform 0.35s var(--pop); transition-delay: calc(var(--h) * 45ms + var(--k) * 18ms + 500ms); }
+  .in .tt-row .dots i { transform: scale(1); }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 28px; max-width: 420px; }
+  .week div { display: grid; gap: 6px; justify-items: center; font-family: "Overpass Mono", ui-monospace, monospace; font-size: 14px; }
+  .week .bar { width: 100%; height: 90px; display: flex; align-items: flex-end; }
+  .week .bar i { width: 100%; height: calc(var(--f) * 100%); background: var(--l2); border-radius: 6px 6px 2px 2px; transform: scaleY(0); transform-origin: bottom; transition: transform 0.8s var(--ease); transition-delay: calc(var(--d) * 80ms + 900ms); }
+  .week .top .bar i { background: var(--l1); }
+  .in .week .bar i { transform: none; }
 
-  /* Streak */
-  .chain { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chain i { width: var(--sz); height: var(--sz); border-radius: 50%; background: var(--yellow); border: 3px solid var(--ink); transform: scale(0); transition: transform 0.5s var(--ease-pop) calc(var(--d) + 900ms); }
-  .chain i:last-child { background: var(--pink); }
-  .in .chain i { transform: scale(1); }
+  /* Lines: one per repository, the longer the line the more commits */
+  .lines { display: grid; gap: 20px; margin-top: 34px; }
+  .line-head { margin: 0 0 8px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 20px; }
+  .line-head b { font-weight: 800; overflow-wrap: anywhere; }
+  .line-head span { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 15px; color: var(--mute); }
+  .line-track { position: relative; height: 26px; }
+  .line-bar { position: absolute; left: 11px; top: 6px; height: 14px; width: 0; border-radius: 7px; background: var(--c); transition: width 1.1s var(--ease); transition-delay: calc(var(--i) * 140ms + 400ms); }
+  .in .line-bar { width: max(40px, calc(var(--w) * (100% - 110px))); }
+  .line-bar i { position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--paper); border: 5px solid var(--ink); }
+  .line-bar i:first-child { left: -11px; } .line-bar i:last-child { right: -11px; }
+  .line-n { position: absolute; top: 2px; left: calc(max(40px, var(--w) * (100% - 110px)) + 30px); font-family: "Overpass Mono", ui-monospace, monospace; font-size: 17px; font-weight: 600; opacity: 0; transition: opacity 0.4s; transition-delay: calc(var(--i) * 140ms + 1300ms); }
+  .in .line-n { opacity: 1; }
+  .private .line-bar { background: repeating-linear-gradient(90deg, var(--lp) 0 20px, transparent 20px 30px); }
+  .private .line-bar i { border-color: var(--lp); }
+  .note { margin: 22px 0 0; max-width: 46ch; font-size: 16px; line-height: 1.45; color: var(--mute); }
 
-  /* Contribution graph that fills up */
-  .tick { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 20px; }
-  .tickn { font-weight: 800; font-stretch: 75%; font-size: clamp(84px, 15cqi, 190px); line-height: 0.82; letter-spacing: -0.02em; padding-top: 0.05em; color: var(--yellow); }
-  .tickd { font-family: "Plex Mono", ui-monospace, monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding-bottom: 0.5em; min-width: 11em; }
-  .graph { width: 100%; height: auto; display: block; overflow: visible; }
-  .graph + .graph { margin-top: 12px; }
-  .graph text { font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; fill: var(--paper); opacity: 0.85; }
-  .cb { fill: rgba(242, 243, 239, 0.13); }
-  .cf { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); transition: transform 0.7s var(--ease-out) var(--d, 0ms); }
-  .in .cf { transform: scaleY(var(--f, 1)); }
-  .graph .pk { fill: none; stroke: var(--paper); stroke-width: 1.6; opacity: 0; transition: opacity 0.4s ease calc(var(--d, 0ms) + 700ms); }
-  .in .graph .pk { opacity: 1; }
-  .glegend { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; }
-  .glegend i { width: 18px; height: 18px; border-radius: 4px; display: inline-block; position: relative; overflow: hidden; background: rgba(242, 243, 239, 0.13); }
-  .glegend i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--f); background: var(--c); }
+  /* Zones: languages as fare zones around the centre */
+  .zones-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .zones { width: min(100%, 420px); height: auto; display: block; overflow: visible; margin: 0 auto; }
+  .zones .ring { stroke: var(--paper); stroke-width: 4; transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.9s var(--pop); transition-delay: calc(var(--i) * 130ms + 300ms); }
+  .in .zones .ring { transform: scale(1); }
+  .zones text { font-family: "Overpass", system-ui, sans-serif; font-weight: 800; opacity: 0; transition: opacity 0.4s 1.4s; }
+  .in .zones text { opacity: 1; }
+  .zone-key { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 10px; }
+  .zone-key li { display: grid; grid-template-columns: 22px 4.6em minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: 18px; padding-bottom: 10px; border-bottom: 1px solid #d9dbd4; }
+  .zone-key i { width: 22px; height: 22px; border-radius: 50%; background: var(--c); }
+  .zone-key span { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 15px; color: var(--mute); }
+  .zone-key b { font-weight: 800; overflow-wrap: anywhere; }
+  .zone-key em { font-style: normal; font-family: "Overpass Mono", ui-monospace, monospace; font-weight: 600; }
 
-  /* Year on year */
-  .cmp { display: grid; grid-template-columns: 1fr auto auto; gap: 10px 18px; margin-top: 26px; align-items: baseline; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
-  .cmp b { font-family: "Bricolage", sans-serif; font-weight: 800; font-stretch: 80%; font-size: clamp(24px, 6cqi, 34px); text-transform: none; letter-spacing: 0; text-align: right; }
-  .cmp .d { text-align: right; min-width: 3.4em; }
-  .venn { width: min(100%, 520px); height: auto; display: block; margin: 0 auto; overflow: visible; }
-  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin-top: 14px; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; }
-  .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; }
+  /* Express: the longest streak as a non-stop service */
+  .express { position: relative; margin-top: 48px; height: 150px; container-type: inline-size; }
+  .ex-track { position: absolute; left: 0; right: 0; top: 92px; height: 8px; border-radius: 4px; background: var(--ink); }
+  .ex-ticks { position: absolute; left: 6px; right: 6px; top: 87px; display: flex; justify-content: space-between; }
+  .ex-ticks i { width: 18px; height: 18px; border-radius: 50%; background: var(--paper); border: 4px solid var(--ink); transition: background 0.2s, transform 0.3s var(--pop); transition-delay: calc(var(--k) / var(--n) * 1.5s + 0.8s); }
+  .in .ex-ticks i { background: var(--l4); transform: scale(1.15); }
+  .ex-train { position: absolute; top: 34px; left: 0; width: 210px; height: 50px; border-radius: 14px 46px 46px 14px; background: var(--l1);
+    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.18); transform: translateX(-260px); opacity: 0; transition: transform 2.1s cubic-bezier(0.55, 0, 0.15, 1) 0.6s, opacity 0.2s 0.6s; }
+  .ex-train::before { content: ""; position: absolute; left: 22px; right: 54px; top: 12px; height: 16px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--paper) 0 26px, transparent 26px 36px); }
+  .ex-train::after { content: ""; position: absolute; right: 100%; top: 10px; width: 140px; height: 30px; margin-right: 12px; background: repeating-linear-gradient(180deg, var(--l1) 0 4px, transparent 4px 12px); opacity: 0.35; -webkit-mask: linear-gradient(90deg, transparent, #000); mask: linear-gradient(90deg, transparent, #000); transition: opacity 0.4s 2.6s; }
+  .in .ex-train { transform: translateX(calc(100cqw - 210px)); opacity: 1; }
+  .in .ex-train::after { opacity: 0; }
+  .ex-dates { position: absolute; left: 0; right: 0; top: 118px; display: flex; justify-content: space-between; font-family: "Overpass Mono", ui-monospace, monospace; font-size: 15px; color: var(--mute); }
 
-  /* Peaks */
-  .sticker { display: inline-block; background: var(--yellow); color: var(--ink); font-weight: 800; font-stretch: 75%; font-size: clamp(48px, 15cqi, 150px); line-height: 0.9; padding: 0.08em 0.2em 0.04em; text-transform: uppercase; box-shadow: 8px 8px 0 var(--pink); }
-  .discs { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; }
-  .disc { width: clamp(150px, 40cqi, 240px); aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; }
-  .disc b { font-weight: 800; font-stretch: 78%; font-size: clamp(30px, 8cqi, 50px); line-height: 0.95; }
-  .disc span { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; margin-top: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+  /* Freight: the biggest commit on a consignment note */
+  .freight-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .waybill { border: 3px solid var(--ink); border-radius: 14px; padding: 22px 24px; background: #fff; }
+  .waybill h3 { margin: 0 0 14px; font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; gap: 12px; }
+  .waybill dl { margin: 0; display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px 16px; }
+  .waybill dt { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 15px; color: var(--mute); padding-top: 3px; }
+  .waybill dd { margin: 0; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+  .wagons { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 52px)); gap: 8px; margin-top: 22px; }
+  .wagons i { position: relative; width: 100%; height: 32px; border-radius: 6px; background: var(--ink); opacity: 0; transform: translateX(80px); transition: transform 0.7s var(--ease), opacity 0.3s; transition-delay: calc(var(--k) * 90ms + 500ms); }
+  .wagons i:first-child { background: var(--l1); border-radius: 6px 18px 6px 6px; }
+  .wagons i::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: -7px; height: 12px; background: radial-gradient(circle, var(--ink) 4.5px, transparent 5px) 0 0 / 19px 12px repeat-x; }
+  .in .wagons i { opacity: 1; transform: none; }
 
-  /* Month columns */
-  .cols { display: flex; align-items: flex-end; gap: clamp(4px, 1.2cqi, 12px); height: min(46vh, 400px); }
-  .col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
-  .col .bar { height: var(--h); background: var(--blue); mix-blend-mode: multiply; transform: scaleY(0); transform-origin: bottom; transition: transform 0.9s var(--ease-out) calc(var(--i) * 55ms + 650ms); }
-  .col.top .bar { background: var(--pink); }
-  .in .col .bar { transform: scaleY(1); }
-  .col .cl { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; margin-top: 8px; text-align: center; }
-  .col .cv { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; text-align: center; margin-bottom: 6px; opacity: 0; transition: opacity 0.4s ease 1.9s; }
-  .in .col.top .cv { opacity: 1; }
+  /* Service update: this year against last year */
+  .notice { margin-top: 28px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 1px 0 #d9dbd4, 0 24px 40px -24px rgba(16, 19, 23, 0.35); max-width: 640px; }
+  .notice h3 { margin: 0; padding: 14px 22px; background: var(--l2); color: #fff; font-size: 18px; font-weight: 800; }
+  .notice table { width: 100%; border-collapse: collapse; font-size: 17px; }
+  .notice th { text-align: right; font-weight: 400; font-size: 15px; color: var(--mute); padding: 14px 22px 8px 0; }
+  .notice th:first-child, .notice td:first-child { text-align: left; padding-left: 22px; }
+  .notice td { text-align: right; padding: 12px 22px 12px 0; border-top: 1px solid #e3e5df; font-family: "Overpass Mono", ui-monospace, monospace; }
+  .notice td:first-child { font-family: "Overpass", system-ui, sans-serif; font-weight: 700; }
+  .notice .up { color: #0a7a55; font-weight: 600; } .notice .down { color: #b8321c; font-weight: 600; }
+  .notice tbody tr { opacity: 0; transform: translateX(-14px); transition: opacity 0.4s, transform 0.6s var(--ease); transition-delay: calc(var(--i) * 120ms + 500ms); }
+  .in .notice tbody tr { opacity: 1; transform: none; }
 
-  /* Bubbles */
-  .bubbles { width: 100%; height: auto; display: block; overflow: visible; }
-  .bub { transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.9s var(--ease-pop) calc(var(--i) * 80ms + 650ms); }
-  .in .bub { transform: scale(1); }
-  .blabels { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; margin-top: 4px; }
-  .blabels b, .blabels span { display: block; font-weight: 500; }
+  /* 5. The annual pass */
+  .pass-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .pass { position: relative; width: min(100%, 440px); min-height: 500px; background: var(--l2); color: #fff; border-radius: 22px; padding: 26px 26px 0; display: flex; flex-direction: column;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(30px) rotate(-3deg); opacity: 0; transition: transform 0.9s var(--ease) 0.2s, opacity 0.5s 0.2s; box-shadow: 0 30px 50px -20px rgba(16, 19, 23, 0.55); }
+  .in .pass { opacity: 1; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(-3deg); }
+  .pass.tracking { transition: transform 0.08s linear, opacity 0.5s; }
+  .pass-head { margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-start; font-family: "Overpass Mono", ui-monospace, monospace; font-size: 14px; }
+  .pass-title { margin: auto 0 4px; font-weight: 800; font-size: clamp(52px, 7vw, 76px); line-height: 0.88; }
+  .pass-blurb { margin: 8px 0 20px; font-size: 17px; line-height: 1.35; max-width: 28ch; color: #dbe5fb; }
+  .pass-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding: 18px 0; border-top: 2px dashed rgba(255, 255, 255, 0.45); }
+  .pass-stats div { display: grid; gap: 2px; }
+  .pass-stats span { font-family: "Overpass Mono", ui-monospace, monospace; font-size: 13px; color: #c9d7f7; }
+  .pass-stats b { font-weight: 800; font-size: 26px; line-height: 1; }
+  .pass-foot { margin: 0 -26px; padding: 14px 26px 18px; background: var(--paper); color: var(--ink); border-radius: 0 0 22px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: "Overpass Mono", ui-monospace, monospace; font-size: 14px; }
+  .pass::before, .pass::after { content: ""; position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--paper); top: calc(100% - 82px); }
+  .pass::before { left: -13px; } .pass::after { right: -13px; }
+  .punch { position: absolute; top: 22px; right: 22px; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); transform: scale(0); transition: transform 0.35s var(--pop) 1.6s; }
+  .in .punch { transform: scale(1); }
+  .bars { display: flex; gap: 2px; height: 34px; align-items: stretch; }
+  .bars i { background: var(--ink); }
 
-  /* Clock */
-  .clock { width: min(100%, 520px); height: auto; display: block; margin: 0 auto; overflow: visible; }
-  .rb { stroke: var(--ink); stroke-width: 9; stroke-linecap: round; transform-box: fill-box; transform-origin: left center; transform: scaleX(0); transition: transform 0.8s var(--ease-pop) var(--d); }
-  .rb.pk { stroke: var(--pink); stroke-width: 12; }
-  .in .rb { transform: scaleX(1); }
-  .clock text { font-family: "Plex Mono", ui-monospace, monospace; font-size: 15px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
-  .clock .peaktxt { font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 34px; fill: var(--ink); letter-spacing: -0.02em; }
-  .clock .sm { font-size: 11px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+  .btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 3px solid var(--ink);
+    font-family: "Overpass Mono", ui-monospace, monospace; font-size: 16px; font-weight: 500; text-decoration: none; cursor: pointer;
+    background: var(--ink); color: var(--paper); transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; box-shadow: 0 4px 0 var(--l1); }
+  .btn:hover { background: #2a2f36; transform: translateY(-1px); box-shadow: 0 5px 0 var(--l1); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--l1); }
+  .btn:focus-visible { outline: 3px solid var(--l2); outline-offset: 3px; }
+  .btn:disabled, .btn[aria-disabled="true"] { background: #c9ccc5; border-color: #c9ccc5; color: #5d6268; box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: rgba(16, 19, 23, 0.07); }
 
-  /* Repos */
-  .repo { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 12px 8px; border-top: 3px solid var(--ink); isolation: isolate; }
-  .repo:last-child { border-bottom: 3px solid var(--ink); }
-  .rbar { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--c); mix-blend-mode: multiply; z-index: -1; transform: scaleX(0); transform-origin: left; transition: transform 1s var(--ease-out) calc(var(--i) * 110ms + 600ms); }
-  .in .rbar { transform: scaleX(1); }
-  .rn { font-weight: 800; font-stretch: 80%; font-size: clamp(20px, 6.4cqi, 44px); line-height: 1; overflow-wrap: anywhere; }
-  .rm { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; text-align: right; white-space: nowrap; }
-  .rm b { display: block; font-size: clamp(20px, 5cqi, 30px); font-family: "Bricolage", sans-serif; font-weight: 800; }
+  /* The line itself: one stop per spread, the train shows where you are */
+  .rail { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; width: var(--rail); display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; }
+  .rail-line { position: absolute; top: 12%; bottom: 12%; left: 50%; width: 6px; margin-left: -3px; background: color-mix(in srgb, var(--fg, var(--ink)) 22%, transparent); border-radius: 3px; }
+  .rail-fill { position: absolute; top: 12%; left: 50%; width: 6px; margin-left: -3px; height: 0; background: var(--ra, var(--l1)); border-radius: 3px; transition: height 0.6s var(--ease); }
+  .rail-stops { position: absolute; top: 12%; bottom: 12%; left: 0; right: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+  .rail button { pointer-events: auto; width: 44px; height: 44px; margin: -22px 0; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+  .rail button i { width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--fg, var(--ink)); background: var(--bgc, var(--paper)); transition: transform 0.2s var(--pop), background 0.3s; }
+  .rail button:hover i { transform: scale(1.3); }
+  .rail button:active i { transform: scale(0.9); }
+  .rail button:focus-visible { outline: 3px solid var(--l2); outline-offset: -4px; }
+  .rail button.here i { background: var(--ra, var(--l1)); border-color: var(--ra, var(--l1)); transform: scale(1.35); }
 
-  /* Languages */
-  .lbands { display: flex; gap: 6px; height: min(52vh, 460px); }
-  .lb { flex: var(--f) 1 0; min-width: 0; background: var(--c); color: var(--tc, var(--ink)); padding: 12px; display: flex; flex-direction: column; justify-content: space-between; clip-path: inset(100% 0 0 0); transition: clip-path 1s var(--ease-out) calc(var(--i) * 110ms + 600ms); }
-  .in .lb { clip-path: inset(0); }
-  .lb b { font-weight: 800; font-stretch: 78%; font-size: clamp(18px, 4.4cqi, 30px); line-height: 0.95; overflow-wrap: normal; }
-  .lb.narrow b { writing-mode: vertical-rl; font-size: clamp(18px, 5cqi, 30px); }
-  .lb span { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; }
-
-  /* Words */
-  .poster { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-  .w { font-weight: 800; font-stretch: 75%; line-height: 0.95; color: var(--c); display: inline-block; --r: 0deg; }
-
-  /* Receipt, taped into the zine */
-  .receipt { --r: 1.6deg; position: relative; background: #f7f7f3; color: var(--ink); max-width: 520px; margin: 0 auto; padding: 28px 28px 44px; font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; box-shadow: 0 8px 14px -6px rgba(20, 17, 15, 0.5); clip-path: var(--tear); }
-  .receipt .rl { display: flex; justify-content: space-between; gap: 18px; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 0; border-bottom: 2px dashed var(--ink); }
-  .receipt .msg { font-family: "Bricolage", sans-serif; font-weight: 800; font-stretch: 85%; font-size: clamp(22px, 7cqi, 38px); line-height: 1.05; margin: 20px 0 6px; overflow-wrap: anywhere; }
-  .tapebit { position: absolute; z-index: 4; left: 50%; top: -12px; width: 110px; height: 30px; margin-left: -55px; background: rgba(255, 232, 0, 0.82); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(20, 17, 15, 0.3); }
-
-  /* Persona */
-  .pw { display: block; font-weight: 800; font-stretch: 75%; font-size: clamp(64px, 17cqi, 270px); line-height: 0.86; letter-spacing: -0.01em; }
-  .pl { display: inline-block; color: var(--c); opacity: 0; transform: translateY(55%) rotate(var(--r)) scale(0.5); transition: opacity 0.3s ease calc(var(--i) * 60ms + 550ms), transform 0.7s var(--ease-pop) calc(var(--i) * 60ms + 550ms); }
-  .in .pl { opacity: 1; transform: rotate(calc(var(--r) * 0.3)); }
-
-  /* Back cover */
-  .colophon { font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; line-height: 1.5; letter-spacing: 0.02em; margin-top: 18px; }
-  .stub { position: relative; margin-top: 22px; padding: 14px 16px; border: 2px dashed currentColor; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
-
-  /* Buttons */
-  .actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px; }
-  .btn { appearance: none; cursor: pointer; text-decoration: none; display: inline-block; font-family: "Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; padding: 14px 20px; border: 3px solid var(--ink); background: var(--ink); color: var(--paper); box-shadow: 6px 6px 0 var(--pink); transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease; }
-  .btn:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 var(--pink); }
-  .btn:active { transform: translate(5px, 5px); box-shadow: 1px 1px 0 var(--pink); }
-  .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
-  .btn.alt { background: transparent; color: var(--ink); box-shadow: 6px 6px 0 var(--blue); }
-  .btn.alt:hover { background: var(--paper); box-shadow: 9px 9px 0 var(--blue); }
-  .btn.alt:active { box-shadow: 1px 1px 0 var(--blue); }
-
-  /* Chrome on the table: progress, page number, hint */
-  nav.prog { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: flex; padding: 0 clamp(10px, 2vw, 24px); color: var(--fg, var(--ink)); }
-  /* 44px tall so each segment is easy to tap; the visible bar stays a thin line at the top */
-  nav.prog button { flex: 1; height: 44px; border: 0; padding: 0; background: transparent; cursor: pointer; position: relative; }
-  nav.prog button::after { content: ""; position: absolute; left: 2px; right: 2px; top: 12px; height: 5px; background: color-mix(in srgb, currentColor 24%, transparent); transition: background 0.3s; }
-  nav.prog button.done::after { background: currentColor; }
-  nav.prog button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-  .counter, .hint { position: fixed; bottom: 14px; z-index: 40; font-family: "Plex Mono", ui-monospace, monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg, var(--ink)); transition: color 0.3s, opacity 0.4s; }
-  .counter { left: clamp(14px, 2.6vw, 30px); }
-  .hint { right: clamp(14px, 2.6vw, 30px); }
-  .hint i { display: inline-block; font-style: normal; animation: bob 1.4s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(5px); } }
-
-  /* One page at a time on phones: the two sheets stack and fold */
-  @media (max-width: 899px) {
-    .spread { padding: 50px 8px 40px; }
-    .book, .book.one, .book.one.wide { grid-template-columns: 1fr; height: auto; width: min(100%, 560px); }
-    .sheet { padding: 22px 22px 24px; justify-content: flex-start; }
-    .sheet.l { padding-bottom: 10px; --gut: none; }
-    .sheet.r { padding-top: 14px; padding-bottom: 56px; --gut: none; }
-    .book.one .sheet { padding-bottom: 56px; }
-    .sheet.l .foot, .sheet.l .reg { display: none; }
-    .sheet.l::before { bottom: auto; height: 60px; }
-    .sheet.r::before { top: auto; height: 60px; }
-    .sheet.r { border-top: 2px dashed rgba(20, 17, 15, 0.28); }
-    .foot { left: 22px; right: 22px; bottom: 16px; }
-    .staple { display: none; }
-    .tm { height: min(46vh, 420px); }
-    .cols { height: min(34vh, 300px); }
-    .lbands { height: min(38vh, 340px); }
-    .note { margin-top: 14px; }
-    .label { margin-bottom: 12px; }
+  /* Phones: the line runs along the top instead */
+  @media (max-width: 760px) {
+    :root { --rail: 0px; }
+    .stop { padding: 76px 18px 64px; align-items: start; }
+    .depart { left: 18px; }
+    .rail { width: auto; height: 52px; right: 0; bottom: auto; flex-direction: row; padding: 0 22px; }
+    .rail-line { top: 50%; bottom: auto; left: 22px; right: 22px; width: auto; height: 5px; margin: -2px 0 0; }
+    .rail-fill { top: 50%; left: 22px; height: 5px; width: 0; margin: -2px 0 0; transition: width 0.6s var(--ease); }
+    .rail-stops { top: 0; bottom: 0; left: 22px; right: 22px; flex-direction: row; }
+    .rail button { margin: 0 -22px; }
+    .rail button i { width: 14px; height: 14px; border-width: 3px; }
+    .route-wrap, .tt-wrap, .pass-wrap, .zones-wrap, .freight-wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    .notice table { font-size: 15px; }
+    .notice th, .notice td { padding-right: 12px; }
+    .notice th:first-child, .notice td:first-child { padding-left: 14px; }
+    .line-head { font-size: 18px; }
+    .express { margin-top: 30px; }
+    .tt { grid-template-columns: minmax(0, 1fr); }
+    .tt-row { min-height: 24px; }
+    .flaps { gap: 4px; }
+    .pass { margin: 0 auto; min-height: 430px; }
+    .stop.cover { align-items: center; }
+    .route-wrap .lede { margin-top: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
     *, *::before, *::after { transition: none !important; animation: none !important; }
-    .sheet, .pr, .fade { opacity: 1; transform: none; }
-    .stamp { opacity: 1; transform: rotate(var(--r, -5deg)); }
+    .rise, .rows tr, .pass { opacity: 1; transform: none; }
+    .yearmap .ln, .route .track { stroke-dashoffset: 0; }
+    .st, .route .ms, .tt-row .dots i, .week .bar i, .punch { transform: none; }
   }
-
-  @media (min-width: 900px) { .wall { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
-<nav class="prog" id="prog" aria-label="Spreads"></nav>
+<nav class="rail" id="rail" aria-label="Stops"><div class="rail-line"></div><div class="rail-fill" id="railFill"></div><div class="rail-stops" id="railStops"></div></nav>
 <main id="story"></main>
-<div class="counter" id="counter"></div>
-<div class="hint" id="hint">Scroll <i>&#8595;</i></div>
 
 <script>
 window.WRAP = /*__WRAP__*/null;
@@ -356,474 +290,441 @@ window.WRAP = /*__WRAP__*/null;
   "use strict";
   const W = window.WRAP;
   const story = document.getElementById("story");
-  if (!W) {
-    story.innerHTML = '<section class="spread tb-pink in"><div class="book one"><div class="sheet"><div class="pg"><p class="h">No data yet.</p></div></div></div></section>';
-    return;
-  }
+  if (!W) { story.innerHTML = '<section class="stop in"><div class="wrap"><h2>No data yet.</h2></div></section>'; return; }
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (n) => Number(n).toLocaleString("en-GB");
-  const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
+  const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
   const longDate = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  const hourLabel = (h) => String(h).padStart(2, "0") + ":00";
-  const SPOT = ["var(--pink)", "var(--blue)", "var(--yellow)", "var(--green)", "var(--orange)"];
-  // Phone layout below 720px. The graph, words and language bands are drawn
-  // for one layout, so crossing this width (say, rotating a phone) reloads the
-  // page on the same spread. A media query only fires when the line is crossed,
-  // not on every resize or when the address bar hides.
-  const smallMQ = window.matchMedia("(max-width: 719.98px)");
-  const small = smallMQ.matches;
-  const RESUME_KEY = "wrap-resume-spread";
-
-  const lines = (arr, cls) => `<h2 class="h ${cls || ""}">` + arr.map((t, i) => `<span class="ln"><span style="--i:${i}">${esc(t)}</span></span>`).join("") + "</h2>";
-  const label = (t) => `<p class="label fade" style="--i:0">${esc(t)}</p>`;
-  const note = (t, i) => `<p class="note fade" style="--i:${i || 2}">${t}</p>`;
-  const bigNum = (n, c1, c2) => {
-    const len = fmt(n).length;
-    const fs = len <= 3 ? 42 : len <= 5 ? 34 : len <= 7 ? 26 : 20;
-    return `<div class="num mis" style="--c1:${c1};--c2:${c2};--fs:${fs}cqi" data-count="${n}" data-t="0">0</div>`;
-  };
-  const par = (s, style, inner) => `<div class="par" style="--s:${s}px;${style}">${inner}</div>`;
-  const plate = (k, style, inner, cls) => `<div class="pr ${cls || ""}" style="--k:${k};${style}">${inner}</div>`;
-  const disc = (k, size, color, style, dx, dy) => plate(k, `position:absolute;width:${size};${style};--dx:${dx || 16}px;--dy:${dy || -12}px`, `<div class="mul" style="width:100%;aspect-ratio:1;border-radius:50%;background:${color}"></div>`);
-  // A hand-drawn loop or underline that draws itself
-  const loop = (style, color, delay) => `<svg class="scrib" viewBox="0 0 300 120" style="${style};--sc:${color || "var(--pink)"};--sd:${delay || 1.7}s" aria-hidden="true"><path pathLength="1" d="M26 66 C 14 22, 118 6, 222 14 S 296 58, 252 94 S 92 122, 34 96 S 6 58, 44 38"/></svg>`;
-  const under = (style, color, delay) => `<svg class="scrib" viewBox="0 0 300 24" preserveAspectRatio="none" style="${style};--sc:${color || "var(--pink)"};--sd:${delay || 1.7}s" aria-hidden="true"><path pathLength="1" d="M4 14 C 40 4, 70 22, 110 12 S 190 4, 230 14 S 280 18, 296 8"/></svg>`;
-
-  document.title = `${W.login}: ${W.year} on GitHub`;
-
-  // Printer's marks
-  const REG = `<svg class="reg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 1v22M1 12h22"/></svg>`;
-  const STAPLE = (top) => `<svg class="staple" style="top:${top}" viewBox="0 0 10 30" aria-hidden="true"><rect x="1" y="0" width="8" height="3.4" rx="1" fill="#8d9195"/><rect x="1" y="26.6" width="8" height="3.4" rx="1" fill="#8d9195"/><rect x="3" y="1" width="4" height="28" rx="1.4" fill="#b8bcc1"/><rect x="3" y="1" width="1.5" height="28" fill="#eceef0"/></svg>`;
-  const barcode = (seed) => {
-    let x = 0, out = "";
-    for (let i = 0; x < 190; i++) {
-      const c = seed.charCodeAt(i % seed.length) * 7 + i * 13;
-      const w = 1 + (c % 4);
-      if (i % 2 === 0) out += `<rect x="${x}" y="0" width="${w}" height="54"/>`;
-      x += w;
-    }
-    return `<svg class="barcode" viewBox="0 0 ${x} 54" width="190" height="54" fill="currentColor" role="img" aria-label="Barcode">${out}</svg>`;
-  };
-  const pad = (n) => String(n).padStart(2, "0");
-
-  const slides = [];
-  let page = 1;
-  const foot = (side, pno, both) =>
-    `<div class="foot"><span class="folio">${both ? "pp. " + pad(pno) + "/" + pad(pno + 1) : "p. " + pad(pno)}</span><span class="cbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="head">${side === "r" ? "@" + esc(W.login) : "GitHub Wrapped " + W.year}</span></div>`;
-  const sheet = (side, o, pno, both) =>
-    `<div class="sheet ${side} ${o.flood ? "fl-" + o.flood : ""}"><div class="art">${o.art || ""}</div>${REG}<div class="pg">${o.html}</div>${foot(side, pno, both)}</div>`;
-
-  // add(table, { one | l + r, wide, flood, tilt, tdec, ticker })
-  function add(table, o) {
-    let inner, fold = !!(o.one && o.one.wide);
-    if (o.one) {
-      inner = sheet("r", o.one, page, fold) + (fold ? STAPLE("24%") + STAPLE("68%") : "");
-      page += fold ? 2 : 1;
-    } else {
-      inner = sheet("l", o.l, page) + sheet("r", o.r, page + 1) + STAPLE("24%") + STAPLE("68%");
-      page += 2;
-    }
-    const cls = o.one ? "one" + (o.one.wide ? " wide" : "") : "two";
-    slides.push({ table, ticker: !!o.ticker, html: `<div class="tdec">${o.tdec || ""}</div><div class="book ${cls}" style="--tilt:${o.tilt === undefined ? (slides.length % 2 ? 0.35 : -0.3) : o.tilt}deg">${inner}</div>` });
-  }
-
-  // 1. Cover
-  add("pink", {
-    tilt: -1.2,
-    tdec: `${par(60, "right:-8vmin;top:-8vmin", disc(0, "46vmin", "var(--blue)", "position:relative", 24, -16))}${par(-40, "left:-10vmin;bottom:-12vmin", disc(1, "34vmin", "var(--yellow)", "position:relative", -20, 12))}`,
-    one: {
-      art: `${disc(0, "86%", "var(--blue)", "right:-30%;top:-12%", 22, -14)}${disc(1, "64%", "var(--pink)", "right:-8%;bottom:6%", -18, 10)}${disc(2, "34%", "var(--yellow)", "left:-8%;bottom:30%", 12, 16)}<div class="halftone" style="left:0;right:0;bottom:0;height:40%;--dot:var(--ink);opacity:.4"></div>`,
-      html: `
-        <div class="cover-mast fade" style="--i:0"><span>Issue ${W.year}</span><span>Run of one</span><span>Free</span></div>
-        <h1 class="cover-title" aria-label="GitHub Wrapped">
-          <span class="ln"><span style="--i:0">GitHub</span></span>
-          <span class="ln"><span style="--i:1"><span class="mis" data-t="Wrapped" style="--c1:var(--ink);--c2:var(--pink)">Wrapped</span></span></span>
-        </h1>
-        <div class="stamp" style="--r:-3deg;--i:3"><span class="tape">@${esc(W.login)}</span></div>
-        <p class="note fade" style="--i:4;max-width:20em">${W.name ? esc(W.name) + ", your" : "Your"} year in code, printed once, just for you.</p>
-        <div class="fade" style="--i:5">${barcode(W.login + W.year)}</div>`,
-    },
-  });
-
-  // 2. Total
-  add("yellow", {
-    tdec: `${par(60, "left:-14vmin;bottom:-18vmin", disc(0, "52vmin", "var(--pink)", "position:relative", 20, -12))}`,
-    l: {
-      html: `
-        ${label("This year you made")}
-        ${bigNum(W.total_contributions, "var(--blue)", "var(--pink)")}
-        ${lines(["contributions"], "sm")}
-        ${note(`You showed up on <b>${plural(W.active_days, "different day")}</b>.`, 3)}`,
-    },
-    r: {
-      flood: "pink",
-      art: `${disc(0, "84%", "var(--blue)", "left:-18%;top:-14%", 22, -16)}${disc(1, "46%", "var(--yellow)", "right:-6%;bottom:8%", -16, 12)}`,
-      html: `
-        <div style="display:grid;place-items:center;min-height:min(60cqi,420px)">
-          <svg class="stamp" style="--r:-8deg;--i:3;width:min(72cqi,340px);height:auto;overflow:visible" viewBox="0 0 200 200" role="img" aria-label="${plural(W.active_days, "active day")} in ${W.year}">
-            <defs><path id="circ" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs>
-            <circle cx="100" cy="100" r="98" fill="#f7f7f3"/><circle cx="100" cy="100" r="64" fill="none" stroke="#16130f" stroke-width="2" stroke-dasharray="3 5"/>
-            <text font-family="Plex Mono, monospace" font-size="14.5" font-weight="500" fill="#16130f"><textPath href="#circ" textLength="480" lengthAdjust="spacing">YOUR YEAR IN CODE * YOUR YEAR IN CODE * </textPath></text>
-            <text x="100" y="108" text-anchor="middle" font-family="Bricolage, sans-serif" font-weight="800" font-size="52" fill="#16130f">${fmt(W.active_days)}</text>
-            <text x="100" y="130" text-anchor="middle" font-family="Plex Mono, monospace" font-weight="500" font-size="12" fill="#16130f">ACTIVE DAYS</text>
-          </svg>
-        </div>`,
-    },
-  });
-
-  // 3. Against last year
-  if (W.compare) {
-    const c = W.compare;
-    const up = c.delta > 0, same = c.delta === 0;
-    const size = c.percent === null ? fmt(Math.abs(c.delta)) : Math.abs(c.percent).toFixed(0) + "%";
-    const head = same ? ["Level with", c.year + "."] : [up ? "Up" : "Down", `${size} on ${c.year}.`];
-    const sign = (n) => (n > 0 ? "+" : n < 0 ? "-" : "") + fmt(Math.abs(n));
-    const max = Math.max(c.total, W.total_contributions, 1);
-    const rOf = (v) => 36 + Math.sqrt(v / max) * 134;
-    const rows = [["Contributions", W.total_contributions, c.delta], ["Commits", W.totals.commits, c.commits_delta], ["Active days", W.active_days, c.active_days_delta], ["Longest streak", W.longest_streak.days, c.streak_delta]];
-    add("orange", {
-      l: { html: `${label(`${W.year} against ${c.year}`)}${lines(head, "md")}<div class="cmp fade" style="--i:3">${rows.map((r) => `<span>${r[0]}</span><b>${fmt(r[1])}</b><span class="d">${sign(r[2])}</span>`).join("")}</div>${c.this_year_partial ? note(`${c.year} is a full year and ${W.year} is still in progress.`, 4) : ""}` },
-      r: { html: `
-        <div style="display:grid;place-items:center">
-          <svg class="venn" viewBox="0 0 540 360" role="img" aria-label="${W.year} compared with ${c.year}">
-            <circle class="bub" cx="190" cy="180" r="${rOf(c.total).toFixed(1)}" style="fill:var(--blue);mix-blend-mode:multiply;--i:0"/>
-            <circle class="bub" cx="350" cy="180" r="${rOf(W.total_contributions).toFixed(1)}" style="fill:var(--pink);mix-blend-mode:multiply;--i:2"/>
-          </svg>
-          <div class="legend fade" style="--i:4"><span><i style="background:var(--blue)"></i>${c.year}: ${fmt(c.total)}</span><span><i style="background:var(--pink)"></i>${W.year}: ${fmt(W.total_contributions)}</span></div>
-        </div>` },
-    });
-  }
-
-  // 4. The mix
-  {
-    const t = W.totals;
-    const total = t.commits + t.pull_requests + t.issues + t.reviews || 1;
-    const w = (v) => Math.max(v, total * 0.16);
-    const rest = w(t.pull_requests) + w(t.issues) + w(t.reviews);
-    const blk = (v, name, c, tc, i) => `<div class="blk" style="flex:${w(v)};--c:${c};--tc:${tc};--i:${i}"><b>${fmt(v)}</b><span>${name}</span></div>`;
-    add("ink", {
-      l: { html: `${label("Where they came from")}${lines(["The mix."])}${note(`Block size follows the count.${t.restricted > 0 ? ` Another ${fmt(t.restricted)} contributions happened in private repositories.` : ""}`, 3)}` },
-      r: { html: `<div class="tm"><div class="tm-col" style="flex:${w(t.commits)}">${blk(t.commits, "Commits", "var(--pink)", "var(--ink)", 0)}</div><div class="tm-col" style="flex:${rest}">${blk(t.pull_requests, "Pull requests", "var(--blue)", "var(--paper)", 1)}${blk(t.issues, "Issues", "var(--yellow)", "var(--ink)", 2)}${blk(t.reviews, "Reviews", "var(--green)", "var(--ink)", 3)}</div></div>` },
-    });
-  }
-
-  // 5. Calendar wall of dots
-  if (W.calendar.length) {
-    const byMonth = Array.from({ length: 12 }, () => []);
-    W.calendar.forEach((d) => byMonth[Number(d.date.slice(5, 7)) - 1].push(d));
-    const max = Math.max(...W.calendar.map((d) => d.count), 1);
-    const peak = W.calendar.reduce((a, d) => (d.count > a.count ? d : a), { count: -1 });
-    const wall = byMonth.map((days, m) => {
-      if (!days.length) return "";
-      const first = (new Date(days[0].date + "T00:00:00Z").getUTCDay() + 6) % 7;
-      const sum = days.reduce((a, d) => a + d.count, 0);
-      const dots = days.map((d, i) => {
-        const idx = first + i;
-        const r = d.count === 0 ? 1.1 : 1.8 + Math.sqrt(d.count / max) * 3.0;
-        const cls = d === peak ? "peak" : d.count === 0 ? "off" : "on";
-        return `<circle class="dot ${cls}" cx="${(idx % 7) * 10 + 5}" cy="${Math.floor(idx / 7) * 10 + 5}" r="${r.toFixed(2)}" style="--d:${m * 70 + i * 16 + 400}ms"><title>${longDate(d.date)}: ${plural(d.count, "contribution")}</title></circle>`;
-      }).join("");
-      return `<figure class="mo"><svg viewBox="0 0 70 60" role="img" aria-label="${W.month_names[m]}">${dots}</svg><figcaption><span>${W.month_names[m].slice(0, 3).toUpperCase()}</span><span>${fmt(sum)}</span></figcaption></figure>`;
-    }).join("");
-    add("green", {
-      l: { html: `${label("Your year at a glance")}${lines(["Every dot", "is a day."], "sm")}${note("Bigger dot, busier day. The pink one is your busiest.", 3)}` },
-      r: { flood: "blue", art: `<div class="halftone" style="right:0;top:0;width:60%;height:36%;--dot:var(--paper);--dir:to bottom left;opacity:.25"></div>`, html: `<div class="wall">${wall}</div>` },
-    });
-  }
-
-  // 6. The centrefold: a contribution graph that fills up
-  let graphTL = null;
-  if (W.calendar.length) {
-    const days = W.calendar;
-    const offset = new Date(days[0].date + "T00:00:00Z").getUTCDay();
-    const nz = days.map((d) => d.count).filter((c) => c > 0).sort((a, b) => a - b);
-    const q = (p) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(nz.length * p))] : 1);
-    const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75);
-    const level = (c) => (c === 0 ? 0 : c <= t1 ? 1 : c <= t2 ? 2 : c <= t3 ? 3 : 4);
-    const LV = [null, { c: "var(--blue)", f: 0.34 }, { c: "var(--green)", f: 0.6 }, { c: "var(--yellow)", f: 0.82 }, { c: "var(--pink)", f: 1 }];
-    const weeks = Math.ceil((days.length + offset) / 7);
-    const peak = days.reduce((a, d) => (d.count > a.count ? d : a), { count: -1 });
-    const cells = days.map((d, i) => ({ d, col: Math.floor((i + offset) / 7), row: (i + offset) % 7 }));
-    const weekSum = Array(weeks).fill(0), weekEnd = Array(weeks).fill(null);
-    cells.forEach((c) => { weekSum[c.col] += c.d.count; weekEnd[c.col] = c.d.date; });
-    let run = 0;
-    const cum = weekSum.map((v) => (run += v));
-    const months = cells.filter((c) => c.d.date.slice(8) === "01").map((c) => ({ col: c.col, name: W.month_names[Number(c.d.date.slice(5, 7)) - 1].slice(0, 3) }));
-    const STEP = 42, START = 900, P = 14, S = 11;
-    const strip = (c0, c1) => {
-      const L = small ? 0 : 34, top = 18, fs = small ? 13 : 11;
-      let out = "", lastX = -99;
-      months.filter((m) => m.col >= c0 && m.col < c1).forEach((m) => {
-        const x = L + (m.col - c0) * P;
-        if (x - lastX >= 3 * P) { out += `<text x="${x}" y="12" font-size="${fs}">${m.name}</text>`; lastX = x; }
-      });
-      if (!small) [["Mon", 1], ["Wed", 3], ["Fri", 5]].forEach(([n, r]) => { out += `<text x="0" y="${top + r * P + 9}" font-size="${fs}">${n}</text>`; });
-      cells.filter((c) => c.col >= c0 && c.col < c1).forEach((c) => {
-        const x = L + (c.col - c0) * P, y = top + c.row * P, lv = level(c.d.count);
-        const delay = START + c.col * STEP + c.row * 14;
-        const tip = `<title>${longDate(c.d.date)}: ${plural(c.d.count, "contribution")}</title>`;
-        const base = `<rect class="cb" x="${x}" y="${y}" width="${S}" height="${S}" rx="3"/>`;
-        if (!lv) { out += `<g>${base}${tip}</g>`; return; }
-        out += `<g clip-path="url(#cc)">${base}<rect class="cf" x="${x}" y="${y}" width="${S}" height="${S}" style="--f:${LV[lv].f};--d:${delay}ms;fill:${LV[lv].c}"/>${tip}</g>`;
-        if (c.d === peak) out += `<rect class="pk" x="${x - 1.6}" y="${y - 1.6}" width="${S + 3.2}" height="${S + 3.2}" rx="4.5" style="--d:${delay}ms"/>`;
-      });
-      return `<svg class="graph" viewBox="0 0 ${L + (c1 - c0) * P} ${top + 7 * P}" role="img" aria-label="Contribution graph for ${W.year}">${out}</svg>`;
-    };
-    const half = Math.ceil(weeks / 2);
-    const graph = small ? strip(0, half) + strip(half, weeks) : strip(0, weeks);
-    graphTL = { cum, dates: weekEnd.map((d) => longDate(d)), total: run, step: STEP, start: START };
-    add("yellow", {
-      ticker: true,
-      one: { wide: true, flood: "ink", html: `
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="cc" clipPathUnits="objectBoundingBox"><path d="M.27 0H.73Q1 0 1 .27V.73Q1 1 .73 1H.27Q0 1 0 .73V.27Q0 0 .27 0Z"/></clipPath></defs></svg>
-        ${label("Centrefold: your year, filled in")}
-        <div class="tick fade" style="--i:1"><div class="tickn" id="tkNum">0</div><div class="tickd" id="tkDate">1 January</div></div>
-        <div class="fade" style="--i:2">${graph}</div>
-        <div class="glegend fade" style="--i:3"><span>Less</span>${LV.slice(1).map((l) => `<i style="--c:${l.c};--f:${l.f * 100}%"></i>`).join("")}<span>More</span></div>
-        ${note("Taller fill and hotter colour mean a busier day. The ringed square is your busiest.", 4)}` },
-    });
-  }
-
-  // 7. Streak
-  const s = W.longest_streak;
-  if (s.days > 0) {
-    const size = s.days > 45 ? 24 : s.days > 28 ? 32 : 40;
-    add("blue", {
-      l: { html: `${label("Your longest streak")}${bigNum(s.days, "var(--ink)", "var(--pink)")}${lines([s.days === 1 ? "day" : "days in a row"], "sm")}${note(`From ${longDate(s.start)} to ${longDate(s.end)}. ${s.days >= 14 ? "No days off." : "Every streak starts somewhere."}`, 3)}` },
-      r: { flood: "yellow", art: `${disc(0, "70%", "var(--pink)", "right:-22%;bottom:-18%", -18, 12)}`, html: `<div class="chain" style="--sz:${size}px">${Array.from({ length: s.days }, (_, i) => `<i style="--d:${Math.round(i * (1200 / s.days))}ms"></i>`).join("")}</div>` },
-    });
-  }
-
-  // 8. Peaks
-  if (W.busiest_day) {
-    add("pink", {
-      l: { html: `${label("Your busiest day")}<div class="rel"><div class="sticker stamp" style="--r:-3deg;--i:1">${esc(W.busiest_day.label)}</div>${loop("left:-10%;top:-34%;width:120%;height:190%", "var(--blue)", 1.8)}</div>${note(`<b>${plural(W.busiest_day.count, "contribution")}</b> in a single day.`, 3)}` },
-      r: { html: `<div class="discs">${W.busiest_month ? `<div class="disc stamp" style="background:var(--pink);color:var(--ink);--r:4deg;--i:2"><b>${esc(W.busiest_month.label)}</b><span>Busiest month, ${fmt(W.busiest_month.count)}</span></div>` : ""}${W.busiest_weekday ? `<div class="disc stamp" style="background:var(--green);color:var(--ink);--r:-5deg;--i:3"><b>${esc(W.busiest_weekday.label)}</b><span>Busiest weekday, ${fmt(W.busiest_weekday.count)}</span></div>` : ""}</div>` },
-    });
-  }
-
-  // 9. Months
-  {
-    const max = Math.max(...W.monthly, 1);
-    const top = W.monthly.indexOf(Math.max(...W.monthly));
-    add("orange", {
-      l: { html: `${label("Month by month")}${lines(W.busiest_month ? [W.busiest_month.label, "was your peak."] : ["A quiet year."], "sm")}${note("Taller bar, busier month.", 3)}` },
-      r: { html: `<div class="cols">${W.monthly.map((v, i) => `<div class="col ${i === top && v > 0 ? "top" : ""}" title="${esc(W.month_names[i])}: ${fmt(v)}"><div class="cv">${fmt(v)}</div><div class="bar" style="--h:${Math.max((v / max) * 100, v > 0 ? 2 : 0)}%;--i:${i}"></div><div class="cl">${esc(W.month_names[i].slice(0, 1))}</div></div>`).join("")}</div>` },
-    });
-  }
-
-  // 10. Weekdays
-  {
-    const max = Math.max(...W.weekday, 1);
-    const top = W.weekday.indexOf(Math.max(...W.weekday));
-    const bubbles = W.weekday.map((v, i) => {
-      const r = 12 + Math.sqrt(v / max) * 58;
-      const fill = i === top ? "var(--yellow)" : i >= 5 ? "var(--pink)" : "var(--blue)";
-      return `<circle class="bub" cx="${50 + i * 100}" cy="130" r="${r.toFixed(1)}" style="fill:${fill};${i === top ? "" : "mix-blend-mode:multiply;"}--i:${i}"/>`;
-    }).join("");
-    add("green", {
-      l: { html: `${label("Your week")}${lines(W.busiest_weekday ? [W.busiest_weekday.label + "s", "run your week."] : ["Your week."], "sm")}${note("Bubble size follows contributions. Weekends are pink.", 3)}` },
-      r: { html: `<svg class="bubbles fade" style="--i:1" viewBox="0 0 700 260" role="img" aria-label="Contributions by weekday">${bubbles}</svg><div class="blabels fade" style="--i:2">${W.weekday.map((v, i) => `<div><b>${esc(W.weekday_names[i].slice(0, 3).toUpperCase())}</b><span>${fmt(v)}</span></div>`).join("")}</div>` },
-    });
-  }
-
-  // 11. Clock
-  if (W.hour_samples > 0) {
-    const max = Math.max(...W.hours, 1);
-    const pk = W.peak_hour;
-    const pt = (h, r) => { const a = (h / 24) * 2 * Math.PI - Math.PI / 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
-    const [x1, y1] = pt(22, 188), [x2, y2] = pt(5, 188);
-    const night = `M0 0 L${x1.toFixed(1)} ${y1.toFixed(1)} A188 188 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
-    const bars = W.hours.map((v, h) => { const len = v === 0 ? 2 : 10 + (v / max) * 96; return `<g transform="rotate(${h * 15 - 90})"><line class="rb ${h === pk ? "pk" : ""}" x1="64" y1="0" x2="${(64 + len).toFixed(1)}" y2="0" style="--d:${h * 40 + 700}ms"/></g>`; }).join("");
-    const ticks = [0, 6, 12, 18].map((h) => { const [x, y] = pt(h, 208); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${pad(h)}</text>`; }).join("");
-    add("blue", {
-      l: { html: `${label("Time of day")}${lines(["You ship", "around", hourLabel(pk)])}${note(`The shaded wedge is night. Based on ${fmt(W.hour_samples)} commits from your busiest repositories.`, 4)}` },
-      r: { flood: "yellow", html: `<svg class="clock fade" style="--i:1" viewBox="-225 -225 450 450" role="img" aria-label="Commits by hour of day"><path d="${night}" fill="#16130f" opacity=".22"/>${bars}<circle r="50" fill="#f7f7f3"/><text class="peaktxt" y="2">${hourLabel(pk)}</text><text class="sm" y="24">PEAK HOUR</text>${ticks}</svg>` },
-    });
-  }
-
-  // 12. Repos
-  if (W.top_repos.length) {
-    const topMax = Math.max(...W.top_repos.map((r) => r.commits), 1);
-    add("ink", {
-      l: { html: `${label("Where the work happened")}${lines(["Top", "repositories."], "sm")}${note("Longer bar, more commits.", 3)}` },
-      r: { html: `<div class="repos">${W.top_repos.map((r, i) => `<div class="repo"><div class="rbar" style="--w:${Math.max((r.commits / topMax) * 100, 16).toFixed(1)}%;--c:${SPOT[i % SPOT.length]};--i:${i}"></div><div class="rn">${esc(r.name)}</div><div class="rm"><b>${fmt(r.commits)}</b>${r.language ? esc(r.language) : "commits"}</div></div>`).join("")}</div>` },
-    });
-  }
-
-  // 13. Languages
-  if (W.languages.length) {
-    const bg = ["var(--pink)", "var(--blue)", "var(--green)", "var(--orange)", "var(--ink)", "var(--yellow)"];
-    const tc = ["var(--ink)", "var(--paper)", "var(--ink)", "var(--ink)", "var(--paper)", "var(--ink)"];
-    add("pink", {
-      l: { html: `${label("What you wrote in")}${lines([W.languages[0].name, "led the way."], "sm")}${note("Counted by commits, using each repository's main language.", 3)}` },
-      r: { html: `<div class="lbands">${W.languages.map((l, i) => `<div class="lb ${l.percent < (small ? 40 : 30) ? "narrow" : ""}" style="--f:${Math.max(l.percent, 4).toFixed(1)};--c:${bg[i % 6]};--tc:${tc[i % 6]};--i:${i}"><b>${esc(l.name)}</b><span>${l.percent.toFixed(0)}%</span></div>`).join("")}</div>` },
-    });
-  }
-
-  // 14. Words
-  if (W.words.length) {
-    const list = small ? W.words.slice(0, 9) : W.words;
-    const k = small ? 0.58 : 0.86;
-    const wmax = W.words[0].count;
-    const cols = ["var(--ink)", "var(--paper)", "var(--yellow)"];
-    const rot = [-4, 3, -2, 5, -6, 2, -3, 4];
-    add("yellow", {
-      l: { html: `${label("Your most used words")}${lines(["Said in", "commit messages."], "sm")}${note("The bigger the word, the more often you wrote it.", 3)}` },
-      r: { flood: "green", html: `<div class="poster">${list.map((w, i) => `<span class="w stamp" style="font-size:${((34 + (w.count / wmax) * 100) * k).toFixed(0)}px;--c:${cols[i % cols.length]};--r:${rot[i % rot.length]}deg;--i:${i * 0.5 + 1}">${esc(w.word)}</span>`).join("")}</div>` },
-    });
-  }
-
-  // 15. Biggest commit, taped in as a receipt
-  if (W.biggest_commit) {
-    const c = W.biggest_commit;
-    const teeth = Array.from({ length: 24 }, (_, i) => `${100 - (i + 1) * (100 / 24)}% ${i % 2 === 0 ? "calc(100% - 12px)" : "100%"}`).join(",");
-    const tear = `polygon(0 0,100% 0,100% 100%,${teeth},0 100%)`;
-    add("pink", {
-      l: { html: `${label("Your biggest commit")}${lines(["The big one."], "sm")}${note("The most lines you changed in a single commit.", 3)}` },
-      r: { flood: "orange", html: `
-        <div class="receipt stamp" style="--tear:${tear};--i:2"><span class="tapebit"></span>
-          <div class="rl"><span>Repository</span><span>${esc(c.repo)}</span></div>
-          <div class="msg">${esc(c.headline)}</div>
-          <div class="rel"><div class="num mis" style="--c1:var(--blue);--c2:var(--pink);--fs:${fmt(c.lines).length <= 5 ? 30 : 22}cqi" data-count="${c.lines}" data-t="0">0</div>${loop("left:-6%;top:-12%;width:112%;height:130%", "var(--pink)", 2.2)}</div>
-          <div class="rl" style="border-bottom:0"><span>Lines changed in one commit</span></div>
-        </div>` },
-    });
-  }
-
-  // 16. Persona, as the second centrefold
-  {
-    const cols = ["var(--pink)", "var(--yellow)", "var(--blue)", "var(--green)"];
-    const words = W.persona.title.split(" ");
-    const html = words.map((wd, wi) => `<span class="pw">${[...wd].map((ch, ci) => `<span class="pl" style="--i:${wi * 4 + ci};--c:${cols[(wi + ci) % 4]};--r:${((ci * 7 + wi * 5) % 9) - 4}deg">${esc(ch)}</span>`).join("")}</span>`).join("");
-    add("pink", {
-      one: { wide: true, flood: "ink", art: `<div class="halftone" style="left:0;right:0;bottom:0;height:30%;--dot:var(--pink);opacity:.45"></div>`, html: `${label("Centrefold: so that makes you")}<h2 aria-label="${esc(W.persona.title)}">${html}</h2>${note(esc(W.persona.blurb), 5)}` },
-    });
-  }
-
-  // 17. Back cover
-  add("yellow", {
-    tilt: 1,
-    tdec: `${par(50, "right:-10vmin;top:-10vmin", disc(0, "46vmin", "var(--pink)", "position:relative", -18, 12))}`,
-    one: {
-      art: `${disc(0, "70%", "var(--yellow)", "right:-26%;top:-18%", 18, -12)}${disc(1, "46%", "var(--blue)", "left:-14%;bottom:-8%", -16, 12)}`,
-      html: `
-        ${label("Back cover")}
-        ${lines([fmt(W.total_contributions), "contributions", "in " + W.year + "."], "sm")}
-        ${note(`That is a wrap. See you in ${W.year + 1}.`, 4)}
-        <div class="stub fade" style="--i:5"><span>Admit one year</span><span>${esc(W.login)} / ${W.year}</span></div>
-        <div class="actions fade" style="--i:6">
-          <a class="btn" href="share.png" download="github-wrapped-${W.year}.png">Download share card</a>
-          <button class="btn alt" id="replay" type="button">Watch again</button>
-        </div>
-        <p class="colophon fade" style="--i:7">Typeset in Bricolage Grotesque and IBM Plex Mono. Printed in Rust on paper made of your commits.</p>`,
-    },
-  });
-
-  // Render
-  const FG = { pink: "#16130f", yellow: "#16130f", paper: "#16130f", blue: "#f2f3ef", green: "#16130f", ink: "#f2f3ef", orange: "#16130f" };
-  story.innerHTML = slides.map((sl, i) => `<section class="spread tb-${sl.table}" data-i="${i}" data-fg="${FG[sl.table]}"${sl.ticker ? ' data-ticker="1"' : ""} aria-label="Spread ${i + 1} of ${slides.length}">${sl.html}</section>`).join("");
-
-  const prog = document.getElementById("prog");
-  prog.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Go to spread ${i + 1}" data-go="${i}"></button>`).join("");
-  const segs = [...prog.querySelectorAll("button")];
-  const els = [...story.querySelectorAll(".spread")];
-  const counter = document.getElementById("counter");
-  const hint = document.getElementById("hint");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const smallMQ = window.matchMedia("(max-width: 760px)");
+  const small = smallMQ.matches;
+  const LINES = ["var(--l1)", "var(--l2)", "var(--l3)", "var(--l4)", "var(--l5)"];
+  const who = W.name || W.login;
+  const slides = [];
+  const add = (s) => slides.push(s);
+  // Stops are numbered as they are added, since some only appear when there is data for them.
+  const sign = (name) => `<p class="sign rise" style="--i:0"><i></i>Stop ${slides.length + 1}: <b>${esc(name)}</b></p>`;
+  // "Sphellep04/portfolio" reads as "portfolio" when it is the user's own repository.
+  const short = (full) => {
+    const [owner, ...rest] = String(full).split("/");
+    return rest.length && owner.toLowerCase() === String(W.login).toLowerCase() ? rest.join("/") : String(full);
+  };
+  // Colours from GitHub are data: only plain hex colours get through.
+  const safeColour = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "#8b9096");
+  const inkOn = (hex) => {
+    const h = safeColour(hex).slice(1), f = h.length < 6 ? h.split("").map((x) => x + x).join("") : h.slice(0, 6);
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#101317" : "#ffffff";
+  };
+
+  // ---------- Dot-matrix lettering for the departure board ----------
+  const G = {
+    A:"01110100011000111111100011000110001",B:"11110100011000111110100011000111110",C:"01110100011000010000100001000101110",
+    D:"11100100101000110001100011001011100",E:"11111100001000011110100001000011111",F:"11111100001000011110100001000010000",
+    G:"01110100011000010111100011000101111",H:"10001100011000111111100011000110001",I:"01110001000010000100001000010001110",
+    J:"00111000100001000010000101001001100",K:"10001100101010011000101001001010001",L:"10000100001000010000100001000011111",
+    M:"10001110111010110101100011000110001",N:"10001100011100110101100111000110001",O:"01110100011000110001100011000101110",
+    P:"11110100011000111110100001000010000",Q:"01110100011000110001101011001001101",R:"11110100011000111110101001001010001",
+    S:"01111100001000001110000010000111110",T:"11111001000010000100001000010000100",U:"10001100011000110001100011000101110",
+    V:"10001100011000110001100010101000100",W:"10001100011000110101101011010101010",X:"10001100010101000100010101000110001",
+    Y:"10001100011000101010001000010000100",Z:"11111000010001000100010001000011111",
+    0:"01110100011001110101110011000101110",1:"00100011000010000100001000010001110",2:"01110100010000100010001000100011111",
+    3:"11111000100010000010000011000101110",4:"00010001100101010010111110001000010",5:"11111100001111000001000011000101110",
+    6:"00110010001000011110100011000101110",7:"11111000010001000100010000100001000",8:"01110100011000101110100011000101110",
+    9:"01110100011000101111000010001001100",":":"00000011000110000000011000110000000",".":"00000000000000000000000000110001100",
+    "-":"00000000000000011111000000000000000","'":"01100001000100000000000000000000000","/":"00000000010001000100010001000000000",
+    "@":"01110100010000101101101011010101110",",":"00000000000000000000011000010001000"
+  };
+  function dotMatrix(text, pitch, lit) {
+    const chars = [...String(text).toUpperCase()];
+    const w = chars.length * 6 * pitch, h = 7 * pitch, r = pitch * 0.38;
+    const id = "dm" + Math.random().toString(36).slice(2, 8);
+    let dots = "";
+    chars.forEach((ch, ci) => {
+      const g = G[ch];
+      if (!g) return;
+      for (let k = 0; k < 35; k++) if (g[k] === "1") dots += `<circle cx="${(ci * 6 + (k % 5)) * pitch + pitch / 2}" cy="${Math.floor(k / 5) * pitch + pitch / 2}" r="${r}"/>`;
+    });
+    return `<svg class="dm" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><pattern id="${id}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse"><circle cx="${pitch / 2}" cy="${pitch / 2}" r="${r}" fill="var(--led-off)"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#${id})"/><g fill="${lit || "var(--led)"}">${dots}</g></svg>`;
+  }
+
+  // ---------- 1. Cover: the year as a network ----------
+  // Each digit is a line on a 4 x 6 grid, corners cut at 45 degrees like a transit map.
+  const DIG = {
+    0: [[1,0],[3,0],[4,1],[4,5],[3,6],[1,6],[0,5],[0,1],[1,0]],
+    1: [[0.6,1.4],[2,0],[2,6]],
+    2: [[0,1],[1,0],[3,0],[4,1],[4,2],[0,6],[4,6]],
+    3: [[0,1],[1,0],[3,0],[4,1],[4,2],[3,3],[1.5,3],[3,3],[4,4],[4,5],[3,6],[1,6],[0,5]],
+    4: [[3,6],[3,0],[0,4],[4,4]],
+    5: [[4,0],[0,0],[0,3],[3,3],[4,4],[4,5],[3,6],[0,6]],
+    6: [[3,0],[1,0],[0,1],[0,5],[1,6],[3,6],[4,5],[4,4],[3,3],[0,3]],
+    7: [[0,0],[4,0],[4,1],[2,3],[2,6]],
+    8: [[1,3],[0,2],[0,1],[1,0],[3,0],[4,1],[4,2],[3,3],[1,3],[0,4],[0,5],[1,6],[3,6],[4,5],[4,4],[3,3]],
+    9: [[4,3],[1,3],[0,2],[0,1],[1,0],[3,0],[4,1],[4,5],[3,6],[1,6]],
+  };
+  {
+    const u = 26, gap = 1.7 * u, pad = 14;
+    const digits = String(W.year).split("");
+    let paths = "", stations = "", trainPath = "";
+    digits.forEach((d, i) => {
+      const pts = DIG[d] || DIG[0];
+      const ox = pad + i * (4 * u + gap), oy = pad;
+      const P = pts.map(([x, y]) => [ox + x * u, oy + y * u]);
+      const dstr = "M" + P.map((p) => p.join(",")).join("L");
+      paths += `<path class="ln" pathLength="1" d="${dstr}" stroke="${LINES[i % LINES.length]}" style="--i:${i}"/>`;
+      const a = P[0], b = P[P.length - 1];
+      const closed = a[0] === b[0] && a[1] === b[1];
+      const ends = closed ? [[ox + 2 * u, oy]] : [a, b];
+      if (d === "8") ends.push([ox + 2 * u, oy + 3 * u]);
+      ends.forEach((p) => { stations += `<circle class="st" cx="${p[0]}" cy="${p[1]}" r="9" style="--i:${i}"/>`; });
+      if (!trainPath && (closed || i === digits.length - 1)) trainPath = dstr;
+    });
+    const vw = pad * 2 + digits.length * 4 * u + (digits.length - 1) * gap, vh = pad * 2 + 6 * u;
+    const train = reduce ? "" : `<g class="train" opacity="0"><rect x="-13" y="-7" width="26" height="14" rx="7"/><set attributeName="opacity" to="1" begin="2.6s" fill="freeze"/><animateMotion dur="7s" begin="2.6s" repeatCount="indefinite" rotate="auto" path="${trainPath}"/></g>`;
+    add({ cls: "cover", label: "Cover", html: `<div class="wrap">
+      <p class="sign rise" style="--i:0"><i></i>Year in review</p>
+      <svg class="yearmap" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${esc(W.year)}">${paths}${stations}${train}</svg>
+      <h1 class="rise" style="--i:3">${esc(who)}, this was your year on the network.</h1>
+      <p class="who mono rise" style="--i:4">@${esc(W.login)}</p>
+    </div><p class="depart mono">Scroll to depart <span>&#8595;</span></p>` });
+  }
+
+  // ---------- 2. Departures: the total on a split-flap board ----------
+  {
+    const t = W.totals || {};
+    const rows = [["Commits", t.commits], ["Pull requests", t.pull_requests], ["Issues", t.issues], ["Code reviews", t.reviews], ["New repositories", t.repos_created]]
+      .filter(([, n]) => n > 0);
+    const totalStr = fmt(W.total_contributions);
+    const flaps = [...totalStr].map((c) => /\d/.test(c)
+      ? `<span class="flap" data-to="${c}"><span class="hi">0</span><span class="lo">0</span><span class="leaf"></span></span>`
+      : `<span class="flap sep"><span>${esc(c)}</span></span>`).join("");
+    const words = (W.words || []).map((w) => `${w.word} ${w.count}`).join("     ");
+    const tick = words ? dotMatrix(`Most used words in your commits:     ${words}          `, 5) : "";
+    add({ cls: "red", fg: "#101317", bg: "#ec4b32", accent: "#101317", label: "Departures", html: `<div class="wrap">
+      ${sign("Departures")}
+      <div class="board rise" style="--i:1">
+        <div class="board-top">${dotMatrix(`${W.year} service`, small ? 4 : 5)}${dotMatrix(`${W.active_days} days`, small ? 4 : 5)}</div>
+        <div class="flaps" role="img" aria-label="${esc(totalStr)} contributions">${flaps}</div>
+        <p class="total-cap">contributions in ${esc(W.year)}, over ${plural(W.active_days, "day")} of service.</p>
+        <table class="rows"><thead><tr style="--i:0"><th>Platform</th><th>Service</th><th>Count</th></tr></thead><tbody>
+          ${rows.map(([n, c], i) => `<tr style="--i:${i + 1}"><td>${i + 1}</td><td>${esc(n)}</td><td>${fmt(c)}</td></tr>`).join("")}
+        </tbody></table>
+        ${tick ? `<div class="ticker" aria-label="Most used words: ${esc(words)}"><div class="ticker-track" style="--dur:${Math.max(24, words.length * 0.9)}s">${tick}${tick}</div></div>` : ""}
+      </div></div>` });
+  }
+
+  // ---------- 3. The year as a route: twelve stations, one per month ----------
+  {
+    const m = W.monthly, max = Math.max(...m, 1);
+    const peakM = m.indexOf(Math.max(...m));
+    const names = W.month_names.map((n) => n.slice(0, 3));
+    let d, pos, vw, vh, labelAt;
+    if (small) {
+      vw = 360; vh = 760;
+      vh = 630;
+      const ys = [50, 146, 242, 338, 434, 530];
+      pos = [...ys.map((y) => [120, y]), ...ys.slice().reverse().map((y) => [240, y])];
+      d = "M120,24 V560 Q120,600 160,600 H200 Q240,600 240,560 V24";
+      labelAt = (i, x, y) => i < 6 ? { x: x - 34, y, a: "end" } : { x: x + 34, y, a: "start" };
+    } else {
+      vw = 1000; vh = 440;
+      const xs = [70, 238, 406, 574, 742, 910];
+      pos = [...xs.map((x) => [x, 120]), ...xs.slice().reverse().map((x) => [x, 330])];
+      d = "M40,120 H920 Q980,120 980,180 V270 Q980,330 920,330 H40";
+      labelAt = (i, x, y) => i < 6 ? { x, y: y - 70, a: "middle" } : { x, y: y + 62, a: "middle" };
+    }
+    let stops = "";
+    pos.forEach(([x, y], i) => {
+      const c = m[i], r = c === 0 ? 8 : 10 + 14 * Math.sqrt(c / max);
+      const L = labelAt(i, x, y);
+      const isPeak = i === peakM && c > 0;
+      const lblY = small ? L.y - 2 : L.y;
+      stops += `<g class="ms${isPeak ? " peak" : ""}" style="--i:${i}">
+        ${isPeak ? `<circle class="pulse" cx="${x}" cy="${y}" r="${r + 4}"/>` : ""}
+        <circle class="stn${c === 0 ? " none" : ""}" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/>
+        <text class="mn" x="${L.x}" y="${lblY}" text-anchor="${L.a}">${names[i]}</text>
+        <text class="lbl" x="${L.x}" y="${lblY + 22}" text-anchor="${L.a}">${c === 0 ? "no service" : fmt(c)}</text>
+        ${isPeak ? (small
+          ? `<g class="tag"><rect x="${L.a === "end" ? L.x - 86 : L.x}" y="${lblY + 32}" width="86" height="24" rx="4"/><text x="${L.a === "end" ? L.x - 43 : L.x + 43}" y="${lblY + 49}" text-anchor="middle">Busiest</text></g>`
+          : `<g class="tag"><rect x="${x - 43}" y="${i < 6 ? y + r + 12 : y - r - 36}" width="86" height="24" rx="4"/><text x="${x}" y="${i < 6 ? y + r + 29 : y - r - 19}" text-anchor="middle">Busiest</text></g>`) : ""}
+      </g>`;
+    });
+    const train = reduce ? "" : `<g class="train" style="opacity:0"><rect x="-16" y="-8" width="32" height="16" rx="8" fill="var(--ink)"/><animateMotion dur="6s" begin="indefinite" fill="freeze" rotate="auto" path="${d}"/></g>`;
+    const bd = W.busiest_day;
+    const startTrain = (el) => {
+      const a = el.querySelector(".route animateMotion"), g = el.querySelector(".route .train");
+      if (a && a.beginElement) setTimeout(() => { a.beginElement(); g.style.opacity = 1; }, 900);
+    };
+    add({ label: "The year", onIn: startTrain, html: `<div class="wrap route-wrap">
+      <div>
+        ${sign("The year")}
+        <h2 class="rise" style="--i:1">Twelve stops, one line.</h2>
+      </div>
+      <div>
+        <p class="lede rise" style="--i:2">Every station is a month. The bigger the stop, the busier the month.</p>
+        ${bd ? `<div class="callout rise" style="--i:3"><span>Busiest day</span><b>${esc(bd.label)}: ${plural(bd.count, "contribution")}</b></div>` : ""}
+      </div>
+      <svg class="route" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="Contributions per month, busiest ${esc(W.month_names[peakM])} with ${fmt(m[peakM])}">
+        <path class="track" pathLength="1" d="${d}"/>${stops}${train}
+      </svg></div>` });
+  }
+
+  // ---------- 4. Timetable: when you work ----------
+  {
+    const h = W.hours, maxH = Math.max(...h, 1), peak = W.peak_hour;
+    const per = small ? 18 : 22;
+    const order = small ? [...Array(24).keys()] : [...Array(12).keys()].flatMap((r) => [r, r + 12]);
+    const rows = order.map((hr) => {
+      const n = Math.round((h[hr] / maxH) * per);
+      return `<div class="tt-row${hr === peak ? " peak" : ""}"><span>${String(hr).padStart(2, "0")}</span><span class="dots" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i style="--h:${hr};--k:${k}"></i>`).join("")}</span></div>`;
+    }).join("");
+    const wd = W.weekday, maxW = Math.max(...wd, 1), topW = wd.indexOf(Math.max(...wd));
+    const week = wd.map((v, i) => `<div class="${i === topW ? "top" : ""}"><span class="bar"><i style="--f:${(v / maxW).toFixed(3)};--d:${i}"></i></span>${esc(W.weekday_names[i].slice(0, 3))}</div>`).join("");
+    const ph = String(peak).padStart(2, "0") + ":00";
+    add({ label: "Timetable", html: `<div class="wrap tt-wrap">
+      <div>
+        ${sign("Timetable")}
+        <h2 class="md rise" style="--i:1">Rush hour is ${ph}.</h2>
+        <p class="lede rise" style="--i:2">${plural(h[peak], "commit")} left the station between ${ph} and ${String((peak + 1) % 24).padStart(2, "0")}:00. ${esc(W.weekday_names[topW])} was your busiest day of the week.</p>
+        <div class="week rise" style="--i:3" role="img" aria-label="Contributions by weekday, busiest ${esc(W.weekday_names[topW])}">${week}</div>
+      </div>
+      <div class="tt rise" style="--i:2" role="img" aria-label="Commits by hour of day, busiest ${ph}">${rows}</div>
+    </div>` });
+  }
+
+  // ---------- Lines: each repository is a line ----------
+  {
+    const top = W.top_repos || [], pt = W.private_total;
+    if (top.length || pt) {
+      const max = Math.max(...top.map((r) => r.commits), pt ? pt.commits : 0, 1);
+      const row = (o) => `<div class="line-row${o.priv ? " private" : ""}" style="--c:${o.c};--w:${o.w.toFixed(3)};--i:${o.i}">
+        <p class="line-head"><b>${esc(o.name)}</b>${o.meta ? `<span>${esc(o.meta)}</span>` : ""}</p>
+        <div class="line-track"><span class="line-bar"><i></i><i></i></span><span class="line-n">${fmt(o.n)}</span></div></div>`;
+      const rows = top.map((r, i) => row({ name: short(r.name), meta: r.language || "", n: r.commits, w: r.commits / max, c: LINES[i % LINES.length], i }));
+      if (pt) rows.push(row({ priv: true, name: "Private line", meta: pt.repos === 1 ? "1 private repository" : `${fmt(pt.repos)} private repositories`, n: pt.commits, w: pt.commits / max, c: "var(--lp)", i: rows.length }));
+      add({ label: "Lines", html: `<div class="wrap">
+        ${sign("Lines")}
+        <h2 class="rise" style="--i:1">The lines you ran.</h2>
+        <p class="lede rise" style="--i:2">Every repository is a line. The further it runs, the more commits it carried.</p>
+        <div class="lines" role="img" aria-label="Commits per repository: ${esc(top.map((r) => `${short(r.name)} ${r.commits}`).concat(pt ? [`private repositories ${pt.commits}`] : []).join(", "))}">${rows.join("")}</div>
+        ${pt ? `<p class="note rise" style="--i:3">Private repositories run together as one grey line. Only their commit count is shown, never their names.</p>` : ""}
+      </div>` });
+    }
+  }
+
+  // ---------- Zones: languages as fare zones ----------
+  {
+    const L = (W.languages || []).filter((l) => l.commits > 0);
+    if (L.length) {
+      const R = 150, C = 160, total = L.reduce((a, l) => a + l.percent, 0) || 1;
+      // Ring areas follow each language's share, but every zone keeps at least
+      // a 12px band so a small language never disappears under the separators.
+      let cum = 0, prev = 0;
+      const radii = L.map((l) => { cum += l.percent; prev = Math.max(R * Math.sqrt(cum / total), prev + 12); return prev; });
+      const scale = R / radii[radii.length - 1];
+      const zones = L.map((l, k) => ({ ...l, k, col: safeColour(l.color), r0: k ? radii[k - 1] * scale : 0, r: radii[k] * scale }));
+      const rings = zones.slice().reverse().map((z) => `<circle class="ring" cx="${C}" cy="${C}" r="${z.r.toFixed(1)}" fill="${z.col}" style="--i:${z.k}"/>`).join("");
+      const labels = zones.map((z) => {
+        if (z.k === 0) return z.r >= 22 ? `<text x="${C}" y="${C + 9}" font-size="26" text-anchor="middle" fill="${inkOn(z.col)}">1</text>` : "";
+        return z.r - z.r0 >= 20 ? `<text x="${C}" y="${(C - (z.r + z.r0) / 2 + 6).toFixed(1)}" font-size="16" text-anchor="middle" fill="${inkOn(z.col)}">${z.k + 1}</text>` : "";
+      }).join("");
+      const pct = (p) => (p < 1 ? "under 1%" : `${Math.round(p)}%`);
+      const key = zones.map((z) => `<li style="--c:${z.col}"><i></i><span>Zone ${z.k + 1}</span><b>${esc(z.name)}</b><em>${pct(z.percent)}</em></li>`).join("");
+      add({ label: "Zones", html: `<div class="wrap zones-wrap">
+        <div>
+          ${sign("Zones")}
+          <h2 class="md rise" style="--i:1">Zone 1 is ${esc(L[0].name)}.</h2>
+          <p class="lede rise" style="--i:2">${pct(L[0].percent)} of your commits went to ${esc(L[0].name)}. Each repository counts towards its main language${W.private_total ? ", and only public repositories are counted" : ""}.</p>
+          <ol class="zone-key rise" style="--i:3">${key}</ol>
+        </div>
+        <svg class="zones" viewBox="0 0 320 320" role="img" aria-label="Languages by share of commits: ${esc(zones.map((z) => `${z.name} ${pct(z.percent)}`).join(", "))}">${rings}${labels}</svg>
+      </div>` });
+    }
+  }
+
+  // ---------- Express: the longest streak ----------
+  {
+    const s = W.longest_streak;
+    if (s && s.days >= 2 && s.start && s.end) {
+      const n = Math.min(s.days, 40);
+      const ticks = Array.from({ length: n }, (_, k) => `<i style="--k:${k};--n:${n}"></i>`).join("");
+      const last = W.compare ? ` Your best run in ${esc(W.compare.year)} was ${plural(W.compare.streak, "day")}.` : "";
+      add({ label: "Express", html: `<div class="wrap">
+        ${sign("Express")}
+        <h2 class="rise" style="--i:1">${fmt(s.days)} days non-stop.</h2>
+        <p class="lede rise" style="--i:2">Your longest run: something every single day from ${longDate(s.start)} to ${longDate(s.end)}.${last}</p>
+        <div class="express" role="img" aria-label="${fmt(s.days)} days in a row, ${longDate(s.start)} to ${longDate(s.end)}">
+          <div class="ex-track"></div><div class="ex-ticks">${ticks}</div><div class="ex-train"></div>
+          <div class="ex-dates"><span>${longDate(s.start)}</span><span>${longDate(s.end)}</span></div>
+        </div>
+      </div>` });
+    }
+  }
+
+  // ---------- Freight: the biggest commit ----------
+  {
+    const b = W.biggest_commit;
+    if (b && b.lines > 0) {
+      const wagons = Math.max(3, Math.min(12, Math.round(Math.log10(b.lines + 1) * 3)));
+      const from = b.is_private ? "A private repository" : short(b.repo);
+      add({ label: "Freight", html: `<div class="wrap freight-wrap">
+        <div>
+          ${sign("Freight")}
+          <h2 class="md rise" style="--i:1">Heaviest load: ${fmt(b.lines)} lines.</h2>
+          <p class="lede rise" style="--i:2">Your biggest commit of the year, measured in lines added.</p>
+          <p class="note rise" style="--i:3">Commits that add more than 20,000 lines are treated as generated files, such as a build folder, and left out.</p>
+        </div>
+        <div class="rise" style="--i:2">
+          <div class="waybill">
+            <h3><span>Consignment note</span><span>${esc(W.year)}</span></h3>
+            <dl><dt>Goods</dt><dd>${esc(b.headline)}</dd><dt>Load</dt><dd>${plural(b.lines, "line")} added</dd><dt>From</dt><dd>${esc(from)}</dd></dl>
+          </div>
+          <div class="wagons" style="--n:${wagons}" aria-hidden="true">${Array.from({ length: wagons }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div>
+        </div>
+      </div>` });
+    }
+  }
+
+  // ---------- Service update: this year against last ----------
+  {
+    const c = W.compare;
+    if (c) {
+      const ratio = c.total > 0 ? W.total_contributions / c.total : 0;
+      let head;
+      if (ratio >= 2) head = `${ratio >= 10 ? fmt(Math.round(ratio)) : ratio.toFixed(1)} times busier than ${c.year}.`;
+      else if (c.delta > 0 && c.percent != null) head = `Up ${Math.round(c.percent)}% on ${c.year}.`;
+      else if (c.delta < 0 && c.percent != null) head = `Down ${Math.abs(Math.round(c.percent))}% on ${c.year}.`;
+      else head = `Level with ${c.year}.`;
+      const rows = [["Contributions", c.total, W.total_contributions], ["Commits", c.commits, W.totals.commits], ["Days of service", c.active_days, W.active_days], ["Longest run, days", c.streak, W.longest_streak.days]];
+      const body = rows.map(([label, then, now], i) => {
+        const d = now - then;
+        return `<tr style="--i:${i}"><td>${label}</td><td>${fmt(then)}</td><td>${fmt(now)}</td><td class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${fmt(Math.abs(d))}</td></tr>`;
+      }).join("");
+      add({ label: "Service update", html: `<div class="wrap">
+        ${sign("Service update")}
+        <h2 class="rise" style="--i:1">${esc(head)}</h2>
+        <p class="lede rise" style="--i:2">How ${esc(W.year)} compares with ${esc(c.year)}.${c.this_year_partial ? ` ${esc(W.year)} is not over yet, so these numbers can still grow.` : ""}</p>
+        <div class="notice rise" style="--i:3" role="region" aria-label="Service update">
+          <h3>Service update: ${esc(c.year)} to ${esc(W.year)}</h3>
+          <table><thead><tr><th>Service</th><th>${esc(c.year)}</th><th>${esc(W.year)}</th><th>Change</th></tr></thead><tbody>${body}</tbody></table>
+        </div>
+      </div>` });
+    }
+  }
+
+  // ---------- 5. The annual pass ----------
+  {
+    const ls = W.longest_streak || { days: 0 };
+    const top = (W.languages || [])[0];
+    let seed = [...W.login].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const bars = Array.from({ length: 34 }, () => { seed = (seed * 1103515245 + 12345) >>> 0; return `<i style="width:${1 + (seed >>> 28) % 4}px"></i>`; }).join("");
+    const streak = ls.days > 0 ? `${plural(ls.days, "day")}` : "None yet";
+    add({ label: "Your pass", html: `<div class="wrap pass-wrap">
+      <div>
+        ${sign("Terminus")}
+        <h2 class="rise" style="--i:1">Your pass for ${esc(W.year)}.</h2>
+        <p class="lede rise" style="--i:2">Every commit, review and late night, punched into one ticket.</p>
+        <div class="actions rise" style="--i:3">
+          <button class="btn" type="button" id="replay">Ride again</button>
+          <a class="btn ghost" href="share.png" download="github-wrapped-${esc(W.year)}.png">Download your pass</a>
+        </div>
+      </div>
+      <div class="pass" id="pass">
+        <span class="punch" aria-hidden="true"></span>
+        <div class="pass-head"><span>Annual pass<br>${esc(W.year)}</span></div>
+        <p class="pass-title">${esc(W.persona ? W.persona.title : "Passenger")}</p>
+        <p class="pass-blurb">${esc(W.persona ? W.persona.blurb : "")}</p>
+        <div class="pass-stats">
+          <div><span>Contributions</span><b>${fmt(W.total_contributions)}</b></div>
+          <div><span>Days of service</span><b>${fmt(W.active_days)}</b></div>
+          <div><span>Longest run</span><b>${streak}</b></div>
+          <div><span>Main line</span><b>${top ? esc(top.name) : "None"}</b></div>
+        </div>
+        <div class="pass-foot"><span>${esc(who)}<br>@${esc(W.login)}</span><span class="bars" aria-hidden="true">${bars}</span></div>
+      </div>
+    </div>` });
+  }
+
+  // ---------- Render ----------
+  story.innerHTML = slides.map((s, i) => `<section class="stop ${s.cls || ""}" data-i="${i}" aria-label="Stop ${i + 1} of ${slides.length}: ${esc(s.label)}">${s.html}</section>`).join("");
+  const els = [...story.querySelectorAll(".stop")];
+  const railStops = document.getElementById("railStops"), railFill = document.getElementById("railFill");
+  railStops.innerHTML = slides.map((s, i) => `<button type="button" data-go="${i}" aria-label="Go to stop ${i + 1}: ${esc(s.label)}"><i></i></button>`).join("");
+  const btns = [...railStops.querySelectorAll("button")];
   let current = 0;
 
-  function setCount(el, v) { el.textContent = fmt(v); el.dataset.t = fmt(v); }
-  function countUp(root) {
-    root.querySelectorAll("[data-count]").forEach((el) => {
-      const target = Number(el.dataset.count);
-      if (reduce || target < 2) { setCount(el, target); return; }
-      const start = performance.now() + 700;
-      const tick = (now) => {
-        const p = Math.min(Math.max((now - start) / 1400, 0), 1);
-        setCount(el, Math.round(target * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(tick);
+  function flip(el) {
+    el.querySelectorAll(".flap[data-to]").forEach((f, n) => {
+      const to = Number(f.dataset.to), hi = f.querySelector(".hi"), lo = f.querySelector(".lo"), leaf = f.querySelector(".leaf");
+      if (reduce) { hi.textContent = lo.textContent = to; return; }
+      let v = 0, steps = 10 + n * 4 + to;
+      const step = () => {
+        const next = (v + 1) % 10;
+        leaf.textContent = v; leaf.classList.remove("go"); void leaf.offsetWidth; leaf.classList.add("go");
+        hi.textContent = next; setTimeout(() => { lo.textContent = next; }, 35);
+        v = next; steps--;
+        if (steps > 0 || v !== to) setTimeout(step, 75); else setTimeout(() => leaf.classList.remove("go"), 80);
       };
-      requestAnimationFrame(tick);
+      setTimeout(step, 600 + n * 120);
     });
-  }
-  function runTicker(root) {
-    const tl = graphTL;
-    const num = root.querySelector("#tkNum"), date = root.querySelector("#tkDate");
-    if (!tl || !num || !date) return;
-    const last = tl.cum.length - 1;
-    const finish = () => { setCount(num, tl.total); date.textContent = tl.dates[last]; };
-    if (reduce) { finish(); return; }
-    const t0 = performance.now();
-    const tick = (now) => {
-      const t = now - t0 - tl.start - 250;
-      const w = Math.min(last, Math.max(0, Math.floor(t / tl.step)));
-      if (t >= 0) { setCount(num, tl.cum[w]); date.textContent = tl.dates[w]; }
-      if (t / tl.step < last) requestAnimationFrame(tick); else finish();
-    };
-    requestAnimationFrame(tick);
   }
 
   const seen = new Set();
   const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      const el = entry.target;
-      const i = Number(el.dataset.i);
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target, i = Number(el.dataset.i), s = slides[i];
       current = i;
-      document.documentElement.style.setProperty("--fg", el.dataset.fg);
-      segs.forEach((b, n) => b.classList.toggle("done", n <= i));
-      counter.textContent = `Spread ${pad(i + 1)} of ${pad(slides.length)}`;
-      hint.style.opacity = i === 0 ? 1 : 0;
+      document.documentElement.style.setProperty("--fg", s.fg || "#101317");
+      document.documentElement.style.setProperty("--bgc", s.bg || "#f2f3ef");
+      document.documentElement.style.setProperty("--ra", s.accent || "#e8452c");
+      btns.forEach((b, n) => { b.classList.toggle("here", n === i); b.toggleAttribute("aria-current", n === i); });
+      const pct = slides.length > 1 ? (i / (slides.length - 1)) * 76 : 0;
+      if (small) railFill.style.width = `calc(${i / (slides.length - 1)} * (100% - 44px))`; else railFill.style.height = pct + "%";
       if (!seen.has(i)) {
         seen.add(i);
         el.classList.add("in");
-        countUp(el);
-        if (el.dataset.ticker) runTicker(el);
+        flip(el);
+        if (s.onIn && !reduce) s.onIn(el);
       }
     });
-  }, { root: story, threshold: 0.4 });
+  }, { root: story, threshold: 0.45 });
   els.forEach((el) => io.observe(el));
 
-  if (!reduce) {
-    let queued = false;
-    const update = () => {
-      queued = false;
-      const vh = window.innerHeight;
-      els.forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < -vh || r.top > vh * 2) return;
-        el.style.setProperty("--p", ((r.top + r.height / 2 - vh / 2) / vh).toFixed(3));
-      });
-    };
-    story.addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-    update();
-  }
-
-  function go(i) { els[Math.max(0, Math.min(els.length - 1, i))].scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
-  prog.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) go(Number(b.dataset.go)); });
-  window.addEventListener("keydown", (e) => {
-    if (["ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(current + 1); }
+  const go = (i) => els[Math.max(0, Math.min(els.length - 1, i))].scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  railStops.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) go(Number(b.dataset.go)); });
+  story.addEventListener("keydown", (e) => {
+    if (["ArrowDown", "PageDown"].includes(e.key)) { e.preventDefault(); go(current + 1); }
     if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(current - 1); }
   });
+  story.tabIndex = -1; story.focus({ preventScroll: true });
+
   document.getElementById("replay").addEventListener("click", () => {
     seen.clear();
     els.forEach((el) => el.classList.remove("in"));
     go(0);
   });
 
-  // Redraw for the new layout when the phone is rotated, keeping the spread.
-  smallMQ.addEventListener("change", () => {
-    try { sessionStorage.setItem(RESUME_KEY, String(current)); } catch (_) { /* storage blocked: start from the top */ }
-    location.reload();
-  });
-  let resume = null;
-  try { resume = sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch (_) { /* storage blocked */ }
-  const back = Number.parseInt(resume, 10);
-  if (Number.isInteger(back) && back > 0 && back < els.length) {
-    requestAnimationFrame(() => els[back].scrollIntoView({ behavior: "auto" }));
+  // The pass leans towards the pointer on devices that have one.
+  const pass = document.getElementById("pass");
+  if (pass && !reduce && window.matchMedia("(hover: hover)").matches) {
+    pass.addEventListener("pointermove", (e) => {
+      const r = pass.getBoundingClientRect();
+      pass.classList.add("tracking");
+      pass.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 14).toFixed(2) + "deg");
+      pass.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 14).toFixed(2) + "deg");
+    });
+    pass.addEventListener("pointerleave", () => { pass.classList.remove("tracking"); pass.style.setProperty("--rx", "0deg"); pass.style.setProperty("--ry", "0deg"); });
   }
+
+  // Rotating a phone across the layout line redraws the page on the same stop.
+  const KEY = "wrap-resume-stop";
+  smallMQ.addEventListener("change", () => { try { sessionStorage.setItem(KEY, String(current)); } catch (_) {} location.reload(); });
+  let resume = null;
+  try { resume = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (_) {}
+  const back = Number.parseInt(resume, 10);
+  if (Number.isInteger(back) && back > 0 && back < els.length) requestAnimationFrame(() => els[back].scrollIntoView({ behavior: "auto" }));
 })();
 </script>
 </body>

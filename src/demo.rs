@@ -64,9 +64,9 @@ fn build(login: &str, year: i32, seed: u64, activity: u64, with_commits: bool) -
 
     let repos = vec![
         repo("Sphellep04/portfolio", false, "TypeScript", "#3178c6", 140),
-        repo("salt-essential/sip-power-apps", true, "PowerShell", "#012456", 96),
+        repo("demo/client-portal", true, "PowerShell", "#012456", 96),
         repo("Sphellep04/monthly-budget", false, "JavaScript", "#f1e05a", 61),
-        repo("Sphellep04/rs-pilot", true, "Python", "#3572A5", 44),
+        repo("demo/data-pipeline", true, "Python", "#3572A5", 44),
         repo("Sphellep04/toybox", false, "HTML", "#e34c26", 31),
         repo("Sphellep04/date-invite", false, "CSS", "#663399", 12),
     ];

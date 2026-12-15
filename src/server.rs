@@ -136,10 +136,10 @@ fn random_token() -> String {
 fn notice(status: StatusCode, title: &str, body: &str) -> Response {
     let page = format!(
         "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>{t}</title>\
-<style>@font-face{{font-family:B;src:url(/fonts/bricolage.woff2);font-weight:200 800;font-stretch:75% 100%}}\
-body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f3ef;color:#14110f;font:16px/1.5 B,system-ui,sans-serif;padding:24px}}\
-main{{max-width:34rem}}h1{{font-size:clamp(40px,9vw,72px);line-height:.95;margin:0 0 16px;font-weight:800;font-stretch:75%}}\
-a{{color:#14110f;font-weight:700}}</style><main><h1>{t}</h1><p>{b}</p><p><a href=\"/\">Back to the start</a></p></main>",
+<style>@font-face{{font-family:O;src:url(/fonts/overpass.woff2);font-weight:400 900}}\
+body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f3ef;color:#101317;font:16px/1.5 O,system-ui,sans-serif;padding:24px}}\
+main{{max-width:34rem}}h1{{font-size:clamp(40px,9vw,72px);line-height:.95;margin:0 0 16px;font-weight:900;letter-spacing:-.025em}}\
+a{{color:#101317;font-weight:700}}a:hover{{color:#1d5bd8}}</style><main><h1>{t}</h1><p>{b}</p><p><a href=\"/\">Back to the start</a></p></main>",
         t = esc(title),
         b = esc(body)
     );

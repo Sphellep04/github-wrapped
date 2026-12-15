@@ -9,18 +9,22 @@ anywhere (Vercel, GitHub Pages and so on).
 ## What it shows
 
 - Total contributions and the mix (commits, pull requests, issues, reviews)
+- Your year as a route with a station for every month, and your busiest day
+- Time of day and day of the week you commit most (in your own timezone)
+- Top repositories as lines, and top languages as fare zones (counted by commits)
+- Longest streak, most used words in commit messages and your biggest commit
 - A year-on-year comparison (this year against the last)
-- A contribution graph that fills up square by square, with a running counter
-- A heatmap of the whole year
-- Longest streak, busiest day, busiest month, busiest weekday
-- Month by month and weekday charts
-- Time of day you commit most (in your own timezone)
-- Top repositories and top languages (counted by commits)
-- Most used words in commit messages and your biggest commit
 - A persona out of 16 (Night Owl, Early Bird, Comeback Kid, Marathoner, Sprinter, Architect and more)
 - A downloadable share card as `share.png` (and `share.svg`)
 
-Private repository names are hidden by default. Use `--show-private` to show them.
+Private repositories count towards every total, but by default they are never named:
+they appear as one combined "Private line" with a commit count, their commit messages
+and words are left out, and languages are counted from public repositories only (so a
+language's count can't give away what a private repository is written in). Use
+`--show-private` to list them by name.
+
+The biggest commit is measured in lines added. Commits that add more than 20,000
+lines are treated as generated files (a build folder, a vendored library) and left out.
 
 ## Getting started (your checklist)
 
@@ -166,26 +170,30 @@ GitHub GraphQL  ->  github.rs  ->  RawData  ->  stats.rs  ->  Wrap  ->  render.r
 
 ## Design
 
-The wrap is a printed zine. Each "page" is a spread on a coloured print-shop table:
-two paper sheets with crop marks, registration targets, a colour bar, folio numbers
-and staples through the spine. Two centrefolds (your year filling up, and your
-persona) run across both sheets, there is a cover with a barcode made from your
-login, a receipt taped into the page, and a back cover with a tear-off stub.
+The wrap is a ride through your year on a transit network. Each screen is a stop,
+and the line down the side (along the top on phones) shows where you are; tap a
+stop to jump to it.
 
-Signature motion is the press pass: each spread lands on the table, an ink roller
-passes over it, the colour plates drop in slightly out of register and settle, the
-colour bar fills one ink at a time, the page gives a small thump, and hand-drawn
-marker loops draw themselves around key numbers. Everything respects
-`prefers-reduced-motion`.
+- **Cover:** the year drawn as four metro lines, with a train running round it.
+- **Departures:** your total flips into place on a split-flap board hung on a
+  vermilion wall, the services flip down row by row, and your most used commit
+  words scroll past in dot-matrix lights.
+- **The year:** twelve stations, one per month, sized by how busy the month was.
+  A train rides the whole route once and the busiest station pulses.
+- **Timetable:** commits by hour as rows of departures, with rush hour marked.
+- **Lines:** each repository is a line that runs as far as its commits go.
+- **Zones:** languages as fare zones, Zone 1 in the centre.
+- **Express:** the longest streak as a non-stop train passing every day's station.
+- **Freight:** the biggest commit on a consignment note, with a train of wagons.
+- **Service update:** this year against last year.
+- **Terminus:** your annual pass with your persona, which leans towards the pointer.
 
-Flat spot colours (pink, cobalt, yellow, green, orange, ink) overprint with
-multiply. Every chart is custom: an area-proportional treemap, a wall calendar of
-dots, a contribution graph that fills square by square, a bead chain for the streak,
-a 24-hour radial clock, overlapping bubbles for weekdays and a word poster. The
-share card and the landing page are built in the same zine style.
+Everything respects `prefers-reduced-motion`. The share card is the annual pass,
+and the landing page uses the same year-as-lines drawing.
 
 Fonts are bundled so the site looks the same everywhere and works offline:
-Bricolage Grotesque and IBM Plex Mono, both under the SIL Open Font License 1.1.
+Overpass and Overpass Mono (from the Highway Gothic road-sign lettering), both
+under the SIL Open Font License 1.1.
 
 ## Web service
 

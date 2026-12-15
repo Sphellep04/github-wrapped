@@ -5,7 +5,11 @@ use std::collections::HashMap;
 use chrono::{Datelike, Duration, NaiveDate, Timelike};
 use serde::Serialize;
 
-use crate::model::{Day, RawData, Totals};
+use crate::model::{Day, RawData, RepoActivity, Totals};
+
+/// Commits with more lines added than this are almost always generated or
+/// copied-in files (a build folder, a vendored library), not written work.
+const GENERATED_COMMIT_LINES: u32 = 20_000;
 
 const MONTHS: [&str; 12] = [
     "January", "February", "March", "April", "May", "June", "July", "August", "September",
@@ -41,6 +45,8 @@ pub struct Wrap {
     pub hour_samples: u32,
     pub peak_hour: Option<u32>,
     pub top_repos: Vec<TopRepo>,
+    /// All private repositories as one count, when their names are hidden.
+    pub private_total: Option<PrivateTotal>,
     pub languages: Vec<Language>,
     pub words: Vec<Word>,
     pub biggest_commit: Option<BigCommit>,
@@ -69,6 +75,13 @@ pub struct TopRepo {
     pub language: Option<String>,
     pub color: Option<String>,
     pub is_private: bool,
+}
+
+/// Private work as numbers only: how many repositories, how many commits.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct PrivateTotal {
+    pub repos: u32,
+    pub commits: u32,
 }
 
 #[derive(Debug, Serialize)]
@@ -164,43 +177,47 @@ pub fn compute(raw: &RawData, opts: &Options) -> Wrap {
         hours.iter().enumerate().max_by_key(|(_, n)| **n).map(|(h, _)| h as u32)
     };
 
-    // Private repositories show only their commit count: no name, no language.
-    let top_repos = raw
-        .repos
+    // The busiest repositories by name. Unless the owner opts in, private ones
+    // never appear here: they only count towards `private_total`.
+    let hide_private = !opts.show_private;
+    let mut ranked: Vec<&RepoActivity> = raw.repos.iter().filter(|r| r.commits > 0).collect();
+    ranked.sort_by(|a, b| b.commits.cmp(&a.commits).then_with(|| a.name.cmp(&b.name)));
+    let top_repos = ranked
         .iter()
+        .filter(|r| !(hide_private && r.is_private))
         .take(5)
-        .map(|r| {
-            let hide = r.is_private && !opts.show_private;
-            TopRepo {
-                name: if hide { "A private repository".to_string() } else { r.name.clone() },
-                commits: r.commits,
-                language: if hide { None } else { r.language.clone() },
-                color: if hide { None } else { r.color.clone() },
-                is_private: r.is_private,
-            }
+        .map(|r| TopRepo {
+            name: r.name.clone(),
+            commits: r.commits,
+            language: r.language.clone(),
+            color: r.color.clone(),
+            is_private: r.is_private,
         })
         .collect();
+    let private_total = private_total(raw, hide_private);
 
+    // Ranked by lines added: a commit that deletes a build folder is cleaning
+    // up, not the year's biggest piece of work.
     let private_repos: Vec<&str> =
         raw.repos.iter().filter(|r| r.is_private).map(|r| r.name.as_str()).collect();
     let biggest_commit = raw
         .commits
         .iter()
-        .max_by_key(|c| c.additions + c.deletions)
-        .filter(|c| c.additions + c.deletions > 0)
+        .filter(|c| c.additions > 0 && c.additions <= GENERATED_COMMIT_LINES)
+        .max_by_key(|c| c.additions)
         .map(|c| {
             let is_private = private_repos.contains(&c.repo.as_str());
-            let hide = is_private && !opts.show_private;
+            let hide = is_private && hide_private;
             BigCommit {
                 headline: if hide { "A commit in a private repository".into() } else { c.headline.clone() },
-                lines: c.additions + c.deletions,
+                lines: c.additions,
                 repo: if hide { "private".into() } else { c.repo.clone() },
                 is_private,
             }
         });
 
     let longest_streak = longest_streak(&calendar);
-    let languages = languages(raw);
+    let languages = languages(raw, opts.show_private);
     let words = top_words(raw, opts.show_private);
 
     let compare = compare(raw, total_contributions, active_days, longest_streak.days, opts.today);
@@ -246,6 +263,7 @@ pub fn compute(raw: &RawData, opts: &Options) -> Wrap {
         hour_samples,
         peak_hour,
         top_repos,
+        private_total,
         languages,
         words,
         biggest_commit,
@@ -289,9 +307,25 @@ pub fn longest_streak(calendar: &[Day]) -> Streak {
     best
 }
 
-fn languages(raw: &RawData) -> Vec<Language> {
+/// Private repositories folded into one count, or None when names are shown
+/// (they are then listed one by one) or there is no private work.
+fn private_total(raw: &RawData, hide_private: bool) -> Option<PrivateTotal> {
+    if !hide_private {
+        return None;
+    }
+    let private: Vec<&RepoActivity> = raw.repos.iter().filter(|r| r.is_private && r.commits > 0).collect();
+    (!private.is_empty()).then(|| PrivateTotal {
+        repos: private.len() as u32,
+        commits: private.iter().map(|r| r.commits).sum(),
+    })
+}
+
+/// Commits per language, using each repository's main language. Private
+/// repositories stay out unless the owner opted in: a language's count could
+/// otherwise match one private repository and give away what it is written in.
+fn languages(raw: &RawData, show_private: bool) -> Vec<Language> {
     let mut by_lang: HashMap<String, (String, u32)> = HashMap::new();
-    for r in &raw.repos {
+    for r in raw.repos.iter().filter(|r| show_private || !r.is_private) {
         if let Some(lang) = &r.language {
             let entry = by_lang
                 .entry(lang.clone())
@@ -635,26 +669,73 @@ mod private_word_tests {
         assert!(top_words(&raw, true).iter().any(|w| w.word == "zebracorp"));
     }
 
-    #[test]
-    fn private_top_repo_shows_only_its_commit_count() {
+    fn opts(show_private: bool) -> Options {
+        Options { utc_offset_hours: 0, show_private, today: "2026-12-15".parse().unwrap() }
+    }
+
+    /// Demo data with only public repositories, plus the private ones given.
+    fn raw_with_private(private: &[(&str, &str, u32)]) -> RawData {
         let mut raw = crate::demo::demo("t", 2026);
-        raw.repos.insert(0, RepoActivity {
-            name: "me/secret".into(),
-            is_private: true,
-            language: Some("Rust".into()),
-            color: Some("#dea584".into()),
-            commits: 9999,
-        });
-        let opts = |show_private| Options { utc_offset_hours: 0, show_private, today: "2026-12-15".parse().unwrap() };
+        raw.repos.retain(|r| !r.is_private);
+        for (name, lang, commits) in private {
+            raw.repos.push(RepoActivity {
+                name: (*name).into(),
+                is_private: true,
+                language: Some((*lang).into()),
+                color: Some("#dea584".into()),
+                commits: *commits,
+            });
+        }
+        raw
+    }
 
-        let hidden = &compute(&raw, &opts(false)).top_repos[0];
-        assert_eq!(hidden.name, "A private repository");
-        assert_eq!(hidden.commits, 9999);
-        assert!(hidden.language.is_none());
-        assert!(hidden.color.is_none());
+    #[test]
+    fn private_repos_become_one_total_and_never_a_name() {
+        let raw = raw_with_private(&[("me/secret", "Rust", 9999), ("me/other", "Go", 1)]);
+        let wrap = compute(&raw, &opts(false));
+        assert!(wrap.top_repos.iter().all(|r| !r.is_private && r.name != "me/secret" && r.name != "me/other"));
+        assert!(!wrap.top_repos.is_empty());
+        assert_eq!(wrap.private_total, Some(PrivateTotal { repos: 2, commits: 10_000 }));
+        // Nothing in the published data may carry a private name or language.
+        let json = serde_json::to_string(&wrap).unwrap();
+        assert!(!json.contains("me/secret") && !json.contains("me/other"));
+        assert!(!json.contains("\"Rust\"") && !json.contains("\"Go\""));
+    }
 
-        let shown = &compute(&raw, &opts(true)).top_repos[0];
-        assert_eq!(shown.name, "me/secret");
-        assert_eq!(shown.language.as_deref(), Some("Rust"));
+    #[test]
+    fn opting_in_lists_private_repos_by_name() {
+        let raw = raw_with_private(&[("me/secret", "Rust", 9999)]);
+        let wrap = compute(&raw, &opts(true));
+        assert_eq!(wrap.top_repos[0].name, "me/secret");
+        assert_eq!(wrap.top_repos[0].language.as_deref(), Some("Rust"));
+        assert_eq!(wrap.private_total, None);
+        assert_eq!(wrap.languages[0].name, "Rust");
+    }
+
+    #[test]
+    fn no_private_total_without_private_work() {
+        let raw = raw_with_private(&[]);
+        assert_eq!(compute(&raw, &opts(false)).private_total, None);
+    }
+
+    #[test]
+    fn top_repos_are_the_busiest_public_ones_in_order() {
+        let raw = raw_with_private(&[("me/secret", "Rust", 9999)]);
+        let top = compute(&raw, &opts(false)).top_repos;
+        assert!(top.len() <= 5);
+        assert!(top.windows(2).all(|p| p[0].commits >= p[1].commits));
+    }
+
+    #[test]
+    fn biggest_commit_counts_lines_added_and_skips_generated_files() {
+        let mut raw = raw_with_private(&[]);
+        let repo = raw.repos[0].name.clone();
+        let at = chrono::Utc::now();
+        raw.commits.push(CommitSample { at, headline: "Remove dist files".into(), additions: 3, deletions: 248_575, repo: repo.clone() });
+        raw.commits.push(CommitSample { at, headline: "Add vendored build".into(), additions: 90_000, deletions: 0, repo: repo.clone() });
+        raw.commits.push(CommitSample { at, headline: "Build the parser".into(), additions: 4_200, deletions: 10, repo });
+        let big = compute(&raw, &opts(false)).biggest_commit.unwrap();
+        assert_eq!(big.headline, "Build the parser");
+        assert_eq!(big.lines, 4_200);
     }
 }
