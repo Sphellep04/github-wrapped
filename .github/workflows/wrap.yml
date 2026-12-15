@@ -50,6 +50,11 @@ jobs:
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
 
+      # A failing test, such as a private repository name leaking, stops the
+      # run here, before anything is published.
+      - name: Run tests
+        run: cargo test --release --locked
+
       - name: Compile
         run: cargo build --release --locked
 

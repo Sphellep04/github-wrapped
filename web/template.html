@@ -641,7 +641,7 @@ window.WRAP = /*__WRAP__*/null;
     const topMax = Math.max(...W.top_repos.map((r) => r.commits), 1);
     add("ink", {
       l: { html: `${label("Where the work happened")}${lines(["Top", "repositories."], "sm")}${note("Longer bar, more commits.", 3)}` },
-      r: { html: `<div class="repos">${W.top_repos.map((r, i) => `<div class="repo"><div class="rbar" style="--w:${Math.max((r.commits / topMax) * 100, 16).toFixed(1)}%;--c:${SPOT[i % SPOT.length]};--i:${i}"></div><div class="rn">${esc(r.name)}</div><div class="rm"><b>${fmt(r.commits)}</b>${r.language ? esc(r.language) : "commits"}${r.is_private ? " (private)" : ""}</div></div>`).join("")}</div>` },
+      r: { html: `<div class="repos">${W.top_repos.map((r, i) => `<div class="repo"><div class="rbar" style="--w:${Math.max((r.commits / topMax) * 100, 16).toFixed(1)}%;--c:${SPOT[i % SPOT.length]};--i:${i}"></div><div class="rn">${esc(r.name)}</div><div class="rm"><b>${fmt(r.commits)}</b>${r.language ? esc(r.language) : "commits"}</div></div>`).join("")}</div>` },
     });
   }
 

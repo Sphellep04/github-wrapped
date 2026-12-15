@@ -164,20 +164,20 @@ pub fn compute(raw: &RawData, opts: &Options) -> Wrap {
         hours.iter().enumerate().max_by_key(|(_, n)| **n).map(|(h, _)| h as u32)
     };
 
+    // Private repositories show only their commit count: no name, no language.
     let top_repos = raw
         .repos
         .iter()
         .take(5)
-        .map(|r| TopRepo {
-            name: if r.is_private && !opts.show_private {
-                "A private repository".to_string()
-            } else {
-                r.name.clone()
-            },
-            commits: r.commits,
-            language: r.language.clone(),
-            color: r.color.clone(),
-            is_private: r.is_private,
+        .map(|r| {
+            let hide = r.is_private && !opts.show_private;
+            TopRepo {
+                name: if hide { "A private repository".to_string() } else { r.name.clone() },
+                commits: r.commits,
+                language: if hide { None } else { r.language.clone() },
+                color: if hide { None } else { r.color.clone() },
+                is_private: r.is_private,
+            }
         })
         .collect();
 
@@ -633,5 +633,28 @@ mod private_word_tests {
         }
         assert!(!top_words(&raw, false).iter().any(|w| w.word == "zebracorp"));
         assert!(top_words(&raw, true).iter().any(|w| w.word == "zebracorp"));
+    }
+
+    #[test]
+    fn private_top_repo_shows_only_its_commit_count() {
+        let mut raw = crate::demo::demo("t", 2026);
+        raw.repos.insert(0, RepoActivity {
+            name: "me/secret".into(),
+            is_private: true,
+            language: Some("Rust".into()),
+            color: Some("#dea584".into()),
+            commits: 9999,
+        });
+        let opts = |show_private| Options { utc_offset_hours: 0, show_private, today: "2026-12-15".parse().unwrap() };
+
+        let hidden = &compute(&raw, &opts(false)).top_repos[0];
+        assert_eq!(hidden.name, "A private repository");
+        assert_eq!(hidden.commits, 9999);
+        assert!(hidden.language.is_none());
+        assert!(hidden.color.is_none());
+
+        let shown = &compute(&raw, &opts(true)).top_repos[0];
+        assert_eq!(shown.name, "me/secret");
+        assert_eq!(shown.language.as_deref(), Some("Rust"));
     }
 }
