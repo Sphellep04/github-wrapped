@@ -44,7 +44,7 @@
     position: relative; min-height: 100dvh; scroll-snap-align: start;
     background: var(--table); color: var(--fg);
     display: grid; place-items: center;
-    padding: clamp(40px, 7vh, 72px) clamp(8px, 3vw, 44px) clamp(44px, 7vh, 72px);
+    padding: clamp(48px, 7vh, 72px) clamp(8px, 3vw, 44px) clamp(44px, 7vh, 72px);
     overflow: hidden;
   }
   .tb-pink { --table: var(--pink); --fg: var(--ink); }
@@ -301,11 +301,12 @@
 
   /* Chrome on the table: progress, page number, hint */
   nav.prog { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: flex; padding: 0 clamp(10px, 2vw, 24px); color: var(--fg, var(--ink)); }
-  nav.prog button { flex: 1; height: 26px; border: 0; padding: 0; background: transparent; cursor: pointer; position: relative; }
+  /* 44px tall so each segment is easy to tap; the visible bar stays a thin line at the top */
+  nav.prog button { flex: 1; height: 44px; border: 0; padding: 0; background: transparent; cursor: pointer; position: relative; }
   nav.prog button::after { content: ""; position: absolute; left: 2px; right: 2px; top: 12px; height: 5px; background: color-mix(in srgb, currentColor 24%, transparent); transition: background 0.3s; }
   nav.prog button.done::after { background: currentColor; }
   nav.prog button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-  .counter, .hint { position: fixed; bottom: 14px; z-index: 40; font-family: "Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg, var(--ink)); transition: color 0.3s, opacity 0.4s; }
+  .counter, .hint { position: fixed; bottom: 14px; z-index: 40; font-family: "Plex Mono", ui-monospace, monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg, var(--ink)); transition: color 0.3s, opacity 0.4s; }
   .counter { left: clamp(14px, 2.6vw, 30px); }
   .hint { right: clamp(14px, 2.6vw, 30px); }
   .hint i { display: inline-block; font-style: normal; animation: bob 1.4s ease-in-out infinite; }
@@ -313,7 +314,7 @@
 
   /* One page at a time on phones: the two sheets stack and fold */
   @media (max-width: 899px) {
-    .spread { padding: 34px 8px 40px; }
+    .spread { padding: 50px 8px 40px; }
     .book, .book.one, .book.one.wide { grid-template-columns: 1fr; height: auto; width: min(100%, 560px); }
     .sheet { padding: 22px 22px 24px; justify-content: flex-start; }
     .sheet.l { padding-bottom: 10px; --gut: none; }
@@ -366,7 +367,13 @@ window.WRAP = /*__WRAP__*/null;
   const longDate = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   const hourLabel = (h) => String(h).padStart(2, "0") + ":00";
   const SPOT = ["var(--pink)", "var(--blue)", "var(--yellow)", "var(--green)", "var(--orange)"];
-  const small = window.innerWidth < 720;
+  // Phone layout below 720px. The graph, words and language bands are drawn
+  // for one layout, so crossing this width (say, rotating a phone) reloads the
+  // page on the same spread. A media query only fires when the line is crossed,
+  // not on every resize or when the address bar hides.
+  const smallMQ = window.matchMedia("(max-width: 719.98px)");
+  const small = smallMQ.matches;
+  const RESUME_KEY = "wrap-resume-spread";
 
   const lines = (arr, cls) => `<h2 class="h ${cls || ""}">` + arr.map((t, i) => `<span class="ln"><span style="--i:${i}">${esc(t)}</span></span>`).join("") + "</h2>";
   const label = (t) => `<p class="label fade" style="--i:0">${esc(t)}</p>`;
@@ -805,6 +812,18 @@ window.WRAP = /*__WRAP__*/null;
     els.forEach((el) => el.classList.remove("in"));
     go(0);
   });
+
+  // Redraw for the new layout when the phone is rotated, keeping the spread.
+  smallMQ.addEventListener("change", () => {
+    try { sessionStorage.setItem(RESUME_KEY, String(current)); } catch (_) { /* storage blocked: start from the top */ }
+    location.reload();
+  });
+  let resume = null;
+  try { resume = sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch (_) { /* storage blocked */ }
+  const back = Number.parseInt(resume, 10);
+  if (Number.isInteger(back) && back > 0 && back < els.length) {
+    requestAnimationFrame(() => els[back].scrollIntoView({ behavior: "auto" }));
+  }
 })();
 </script>
 </body>
